@@ -4,15 +4,9 @@ import { useData, rowsOf } from '../lib/api.js';
 import { inr, full, pct, date } from '../lib/format.js';
 import { Kpi, Table, Source, Callout } from '../components/ui.jsx';
 import MonthlyChart from '../components/MonthlyChart.jsx';
+import { short, periodOption } from '../lib/periods.js';
 
 const neg = (v) => (v < 0 ? 'bad' : 'ok');
-const short = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const month = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const addDays = (s, n) => {
-  const d = new Date(s + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 const weekday = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 
 // Cash in the bank: the three accounts the founders watch (cash_in_bank calc).
@@ -39,21 +33,34 @@ function CashInBank() {
   );
 }
 
-// All cash paid out in a week or month, with the payments behind it (KAN-4, monthly added 2026-11-30).
+const Card = ({ kind, lead, tip, open, off, children }) => (
+  <button type="button" className={`kpi click${lead ? ' lead' : ''}`} title={tip} onClick={() => open(kind)} disabled={off}>
+    {children}
+  </button>
+);
+
+// All cash paid out in a week or month (KAN-4, monthly added 2026-11-30). Clicking a card opens
+// the payments behind it on the Expenses tab.
 function CashPaid() {
+  const nav = useNavigate();
   const [view, setView] = useState('weekly');
   const [key, setKey] = useState('');
   const d = useData('spend_periods', { view });
-  const detail = useData('spend_detail');
   const rows = rowsOf(d);
   const r = rows.find((x) => x.key === key) || rows[0];
   const monthly = view === 'monthly';
-  const name = (x) => (monthly ? month(x.from) : `${short(x.from)} – ${short(addDays(x.from, 6))}`);
   const unit = monthly ? 'month' : 'week';
-  const tip = d.status === 'ok' ? `${d.data.title}: ${d.data.description}` : '';
+  const tip = d.status === 'ok' ? `${d.data.title}: ${d.data.description}. Click to see the payments.` : '';
   const val = (v) => (d.status === 'loading' ? '…' : r ? inr(v) : '—');
   const latest = rows[0]?.latest_entry;
   const change = r && r.prev_total != null ? r.total - r.prev_total : null;
+  const open = (kind) => {
+    if (!r) return;
+    const q = new URLSearchParams({ pview: view, pfrom: r.from });
+    if (kind) q.set('pkind', kind);
+    nav(`/expenses?${q}#cash-paid`);
+  };
+  const card = { tip, open, off: !r };
   return (
     <>
       <h2>Cash paid</h2>
@@ -63,58 +70,38 @@ function CashPaid() {
           <option value="monthly">Monthly</option>
         </select>
         <select value={r?.key || ''} onChange={(e) => setKey(e.target.value)} disabled={!rows.length}>
-          {rows.map((x, i) => (
-            <option key={x.key} value={x.key}>{i === 0 ? `This ${unit} (${name(x)})` : i === 1 ? `Last ${unit} (${name(x)})` : name(x)}</option>
-          ))}
+          {rows.map((x, i) => <option key={x.key} value={x.key}>{periodOption(x, i, monthly)}</option>)}
         </select>
       </div>
       <section className="kpis">
-        <div className="kpi lead" title={tip}>
+        <Card {...card} lead>
           <span>Total paid{r?.current ? `, ${short(r.from)} to today` : ''}</span>
           <b>{val(r?.total)}</b>
-          {r && <small>{r.n} {r.n === 1 ? 'payment' : 'payments'}</small>}
+          {r && <small>{r.n} {r.n === 1 ? 'payment' : 'payments'} · see list →</small>}
           {change != null && (
             <small>
               {r.current ? `Same days last ${unit}` : `${monthly ? 'Month' : 'Week'} before`} {inr(r.prev_total)} ({change >= 0 ? '+' : '−'}{inr(Math.abs(change))})
             </small>
           )}
-        </div>
-        <div className="kpi" title={tip}>
+        </Card>
+        <Card {...card} kind="salary">
           <span>Salaries</span>
           <b>{val(r?.salary)}</b>
           <small>Fixed monthly salaries, founders included</small>
-        </div>
-        <div className="kpi" title={tip}>
+        </Card>
+        <Card {...card} kind="other">
           <span>All other expenses</span>
           <b>{val(r?.non_salary)}</b>
           <small>Vendors, advances, site and office costs, reimbursements</small>
-        </div>
+        </Card>
       </section>
       <Callout>
         Cash actually paid out of ECOPATH's bank, cash and card accounts, including vendor advances, as recorded in Zoho
         Books. Moving money between ECOPATH's own accounts, loans and refunds are not counted. Payments are often entered
         days late, so recent days read low and will change{latest ? `; the latest payment recorded is dated ${date(latest)}` : ''}.
+        Click a card to see the payments.
       </Callout>
       <Source d={d} />
-      {r && (
-        <>
-          <h3>Payments, {name(r)}</h3>
-          <Table
-            d={detail}
-            prep={(rs) => rs.filter((x) => x.counted && x.date >= r.from && x.date <= r.to)}
-            rowKey={(x) => x.txn_id + x.account_id}
-            empty="No payments recorded in this period."
-            cols={[
-              { label: 'Date', v: (x) => date(x.date) },
-              { label: 'Category', v: (x) => x.category },
-              { label: 'Detail', v: (x) => x.detail },
-              { label: 'Paid from', v: (x) => x.account },
-              { label: 'Amount', v: (x) => full(x.amount), n: 1 },
-            ]}
-          />
-          <Source d={detail} />
-        </>
-      )}
     </>
   );
 }
