@@ -1,0 +1,128 @@
+{
+  "_note": "Every data source behind the dashboard. Each is one Zoho Books API call made through the Zoho MCP connector (tool ZohoMCP_executeTool, service ZohoBooks). {{name}} is a value the page fills in; 'rules' say what it may hold. Loaders in files/loaders.js turn each answer into rows (and page through results, 200 per page, max 10 pages).",
+  "organization_id": "60076310109",
+  "connector": "Zoho Books",
+  "mcp_tool": "ZohoMCP_executeTool",
+  "datasets": {
+    "pnl_ytd": {
+      "title": "Profit & Loss, FY to date",
+      "description": "Zoho Books Profit and Loss report for the current financial year to date (accrual basis).",
+      "zoho_tool": "ZohoBooks_get_profit_and_loss_report",
+      "query_params": {"filter_by": "TransactionDate.YearToDate", "is_new_flow": "true", "is_response_new_flow": "true", "organization_id": "60076310109", "response_option": "1", "show_rows": "non_zero", "usestate": "false"}
+    },
+    "pnl_monthly": {
+      "title": "Profit & Loss by month",
+      "description": "Zoho Books Profit and Loss for this month and the 11 before it, one column per month.",
+      "zoho_tool": "ZohoBooks_get_profit_and_loss_report",
+      "query_params": {"compare_with": "TransactionDate.PreviousMonth", "filter_by": "TransactionDate.ThisMonth", "is_new_flow": "true", "is_response_new_flow": "true", "organization_id": "60076310109", "previous_periods": "11", "response_option": "1", "show_rows": "non_zero", "usestate": "false"}
+    },
+    "bank": {
+      "title": "Bank & cash balances",
+      "description": "Active bank, overdraft, FD and cash accounts with their balances as booked in Zoho Books.",
+      "zoho_tool": "ZohoBooks_list_bank_accounts",
+      "query_params": {"filter_by": "Status.Active", "organization_id": "60076310109", "per_page": 200}
+    },
+    "customers": {
+      "title": "Client ledger balances",
+      "description": "Every customer in Zoho Books with the amount they currently owe and any unused credits.",
+      "zoho_tool": "ZohoBooks_list_contacts",
+      "query_params": {"contact_type": "customer", "organization_id": "60076310109", "per_page": 200}
+    },
+    "vendors": {
+      "title": "Vendor ledger balances",
+      "description": "Every vendor in Zoho Books with the amount ECOPATH currently owes them.",
+      "zoho_tool": "ZohoBooks_list_contacts",
+      "query_params": {"contact_type": "vendor", "organization_id": "60076310109", "per_page": 200}
+    },
+    "invoices": {
+      "title": "Unpaid client invoices",
+      "description": "Invoices in Zoho Books that are not yet fully paid.",
+      "zoho_tool": "ZohoBooks_list_invoices",
+      "query_params": {"filter_by": "Status.Unpaid", "organization_id": "60076310109", "per_page": 200, "sort_column": "due_date"}
+    },
+    "invoices_all": {
+      "title": "All invoices",
+      "description": "Every invoice in Zoho Books, any status, with client, project and balance.",
+      "zoho_tool": "ZohoBooks_list_invoices",
+      "query_params": {"organization_id": "60076310109", "per_page": 200, "sort_column": "date"}
+    },
+    "bills": {
+      "title": "Unpaid vendor bills",
+      "description": "Vendor bills in Zoho Books that are not yet fully paid.",
+      "zoho_tool": "ZohoBooks_list_bills",
+      "query_params": {"filter_by": "Status.Unpaid", "organization_id": "60076310109", "per_page": 200, "sort_column": "due_date", "sort_order": "A"}
+    },
+    "bills_all": {
+      "title": "All vendor bills",
+      "description": "Every vendor bill in Zoho Books, any status.",
+      "zoho_tool": "ZohoBooks_list_bills",
+      "query_params": {"filter_by": "Status.All", "organization_id": "60076310109", "per_page": 200, "sort_column": "date", "sort_order": "D"}
+    },
+    "pos": {
+      "title": "Purchase orders",
+      "description": "The 200 most recent purchase orders in Zoho Books, with vendor, client and billing status.",
+      "zoho_tool": "ZohoBooks_list_purchase_orders",
+      "query_params": {"organization_id": "60076310109", "per_page": 200, "sort_column": "date"}
+    },
+    "projects": {
+      "title": "Projects & project profitability",
+      "description": "Zoho Books projects with their value, plus income and costs tagged to each this financial year. The loader makes a second call to ZohoBooks_get_project_profitability_summary_report.",
+      "zoho_tool": "ZohoBooks_list_projects",
+      "query_params": {"filter_by": "Status.All", "organization_id": "60076310109", "per_page": 200}
+    },
+    "quotes": {
+      "title": "Quotes",
+      "description": "Every quote (estimate) in Zoho Books with client, status and value.",
+      "zoho_tool": "ZohoBooks_list_estimates",
+      "query_params": {"organization_id": "60076310109", "per_page": 200}
+    },
+    "sorders": {
+      "title": "Sales orders / PIs",
+      "description": "Every sales order (proforma) in Zoho Books with client, status and how much is invoiced.",
+      "zoho_tool": "ZohoBooks_list_sales_orders",
+      "query_params": {"organization_id": "60076310109", "per_page": 200}
+    },
+    "cpayments": {
+      "title": "Payments received",
+      "description": "Every payment received from clients in Zoho Books.",
+      "zoho_tool": "ZohoBooks_list_customer_payments",
+      "query_params": {"organization_id": "60076310109", "per_page": 200}
+    },
+    "vpayments": {
+      "title": "Payments made",
+      "description": "Every payment made to vendors in Zoho Books.",
+      "zoho_tool": "ZohoBooks_list_vendor_payments",
+      "query_params": {"organization_id": "60076310109", "per_page": 200}
+    },
+    "expenses": {
+      "title": "Expenses",
+      "description": "Every expense recorded in Zoho Books, with category, client and paid-through account.",
+      "zoho_tool": "ZohoBooks_list_expenses",
+      "query_params": {"organization_id": "60076310109", "per_page": 200}
+    },
+    "po_detail": {
+      "title": "Purchase order line items",
+      "description": "Line items of the purchase order picked on the page: quantities ordered, received and billed.",
+      "zoho_tool": "ZohoBooks_get_purchase_order",
+      "path_variables": {"purchaseorder_id": "{{po_id}}"},
+      "query_params": {"organization_id": "60076310109"},
+      "rules": {"po_id": {"description": "Any Zoho purchase order id", "pattern": "^[0-9]{1,25}$"}}
+    },
+    "so_detail": {
+      "title": "Sales order line items",
+      "description": "Line items of the sales order picked on the page: quantities ordered and invoiced.",
+      "zoho_tool": "ZohoBooks_get_sales_order",
+      "path_variables": {"salesorder_id": "{{so_id}}"},
+      "query_params": {"organization_id": "60076310109"},
+      "rules": {"so_id": {"description": "Any Zoho sales order id", "pattern": "^[0-9]{1,25}$"}}
+    },
+    "inv_detail": {
+      "title": "Invoice line items",
+      "description": "Line items of the invoice picked on the page.",
+      "zoho_tool": "ZohoBooks_get_invoice",
+      "path_variables": {"invoice_id": "{{inv_id}}"},
+      "query_params": {"organization_id": "60076310109"},
+      "rules": {"inv_id": {"description": "Any Zoho invoice id", "pattern": "^[0-9]{1,25}$"}}
+    }
+  }
+}

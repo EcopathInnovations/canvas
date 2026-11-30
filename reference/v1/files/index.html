@@ -1,0 +1,162 @@
+<meta name='dash-one-writer'>
+<meta name='dash-form' content='dashboard'>
+<style>
+.ec{font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.ec h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 var(--cds-gap-xs)}
+.ec h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-xl) 0 var(--cds-gap-sm)}
+.ec h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-lg) 0 var(--cds-gap-xs)}
+.ec-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-md)}
+.ec-lede{font-size:var(--cds-font-size-body);line-height:1.6;margin:0 0 var(--cds-gap-md);max-width:72ch}
+.ec-tabs{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 var(--cds-gap-lg);border-bottom:1px solid var(--color-border-line)}
+.ec-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg-muted);cursor:pointer}
+.ec-tabs button[aria-selected=true]{color:var(--color-fg);border-bottom-color:var(--color-fg)}
+.ec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--cds-gap-md)}
+.ec-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.ec-card .l{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ec-card .v{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:4px 0;min-height:1.2em;white-space:nowrap}
+.ec-card .n{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);min-height:1.2em}
+.ec-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--cds-gap-sm);margin:var(--cds-gap-sm) 0}
+.ec-mini div{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-sm) var(--cds-pad-md)}
+.ec-mini span{display:block;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ec-mini b{font-variant-numeric:tabular-nums;font-weight:var(--cds-font-weight-medium)}
+.ec-bad{color:var(--color-bad)}.ec-ok{color:var(--color-ok)}
+.ec-chart{position:relative;min-height:280px}
+.ec-chart svg text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.ec-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
+.ec-legend{display:flex;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-xs)}
+.ec-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ec-tw{overflow:auto;max-height:440px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius)}
+.ec-t{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.ec-t th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:var(--cds-font-weight-medium);padding:6px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.ec-t th.r,.ec-t td.r{text-align:right;white-space:nowrap}
+.ec-t td{padding:6px 10px;border-bottom:1px solid var(--color-border-line)}
+.ec-t td.ec-msg{color:var(--color-fg-muted)}
+.ec-t tr.sec td{font-weight:var(--cds-font-weight-medium)}
+.ec-t tbody tr.click{cursor:pointer}
+.ec-t tbody tr.click:hover td{background:var(--color-panel)}
+.ec-t tbody tr.on td{background:var(--color-panel);font-weight:var(--cds-font-weight-medium)}
+.ec-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--cds-gap-lg)}
+.ec-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 var(--cds-gap-sm)}
+.ec-callout{border-left:3px solid var(--color-warn);padding:var(--cds-pad-sm) var(--cds-pad-md);background:var(--color-panel);border-radius:var(--cds-radius);margin:0 0 var(--cds-gap-md);line-height:1.5}
+.ec-detail{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);margin:var(--cds-gap-md) 0;scroll-margin-top:12px}
+.ec-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-md)}
+.ec-dh h2{margin:0}
+.ec-btn{font:inherit;font-size:var(--cds-font-size-caption);border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);border-radius:var(--cds-radius);padding:4px 10px;cursor:pointer;white-space:nowrap}
+.ec-meta{display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs) var(--cds-gap-lg);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:6px 0 var(--cds-gap-md)}
+.ec-meta b{color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.ec-filters{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin:0 0 var(--cds-gap-sm)}
+.ec details{margin-top:var(--cds-gap-xl);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ec details li{margin:4px 0}
+@media (max-width:480px){.ec-card .v{font-size:var(--cds-font-size-heading)}}
+@media print{.ec-tw{max-height:none;overflow:visible}.ec-tabs{display:none}.ec-tab{display:block!important}}
+</style>
+<div class='ec' id='top'>
+<h1 id='title'>ECOPATH Founders’ Dashboard</h1>
+<p class='ec-sub'>Eco Path Innovations Pvt Ltd · live from Zoho Books · financial year starts 1 April · click any client, vendor, order, PO or invoice row to open it</p>
+<nav class='ec-tabs' role='tablist'><button role='tab' data-tab='overview'>Overview</button><button role='tab' data-tab='clients'>Clients &amp; projects</button><button role='tab' data-tab='orders'>Orders &amp; invoices</button><button role='tab' data-tab='purchases'>Purchases &amp; vendors</button><button role='tab' data-tab='expenses'>Expenses</button><button role='tab' data-tab='site'>Site work</button></nav>
+<div class='ec-detail' id='doc-detail' hidden>
+<div data-doc='po' hidden><div class='ec-dh'><h2 id='po-title'>Purchase order</h2><button class='ec-btn' data-clear='doc'>Close</button></div><div class='ec-meta' data-draw='po-head' data-source='po_detail'></div><div class='ec-tw'><table class='ec-t' id='po-lines' data-source='po_detail' data-row-key='line'><thead><tr><th data-field='item'>Item</th><th data-field='unit'>Unit</th><th class='r' data-field='qty'>Ordered</th><th class='r' data-field='received'>Received</th><th class='r' data-field='billed'>Billed</th><th class='r' data-field='rate'>Rate</th><th class='r' data-field='amount'>Amount</th></tr></thead><tbody data-draw='po-lines'></tbody></table></div></div>
+<div data-doc='so' hidden><div class='ec-dh'><h2 id='so-title'>Sales order</h2><button class='ec-btn' data-clear='doc'>Close</button></div><div class='ec-meta' data-draw='so-head' data-source='so_detail'></div><div class='ec-tw'><table class='ec-t' id='so-lines' data-source='so_detail' data-row-key='line'><thead><tr><th data-field='item'>Item</th><th data-field='unit'>Unit</th><th class='r' data-field='qty'>Ordered</th><th class='r' data-field='invoiced'>Invoiced</th><th class='r' data-field='rate'>Rate</th><th class='r' data-field='amount'>Amount</th></tr></thead><tbody data-draw='so-lines'></tbody></table></div></div>
+<div data-doc='inv' hidden><div class='ec-dh'><h2 id='inv-title'>Invoice</h2><button class='ec-btn' data-clear='doc'>Close</button></div><div class='ec-meta' data-draw='inv-head' data-source='inv_detail'></div><div class='ec-tw'><table class='ec-t' id='inv-lines' data-source='inv_detail' data-row-key='line'><thead><tr><th data-field='item'>Item</th><th data-field='unit'>Unit</th><th class='r' data-field='qty'>Qty</th><th class='r' data-field='rate'>Rate</th><th class='r' data-field='amount'>Amount</th></tr></thead><tbody data-draw='inv-lines'></tbody></table></div></div>
+</div>
+<section class='ec-tab' id='tab-overview'>
+<p class='ec-lede' id='takeaway'>Financial year to date: revenue of <b data-draw='t-rev' data-source='kpi_pl' data-field='revenue' data-row='0'>—</b> and a net <span data-draw='t-word'>—</span> of <b data-draw='t-net' data-source='kpi_pl' data-field='net_abs' data-row='0'>—</b>. Cash and bank, net of the overdraft: <b data-draw='t-cash' data-source='kpi_cash' data-field='cash' data-row='0'>—</b>. Clients owe ECOPATH <b data-draw='t-ar' data-source='kpi_ledger' data-field='ar' data-row='0'>—</b>; ECOPATH owes vendors <b data-draw='t-ap' data-source='kpi_ledger' data-field='ap' data-row='0'>—</b>.</p>
+<div class='ec-grid' id='overview'>
+<div class='ec-card' id='card-revenue'><div class='l'>Revenue · FY to date</div><div class='v dash-skeleton' data-draw='k-revenue' data-source='kpi_pl' data-field='revenue' data-row='0' data-fetchpriority='high'>—</div><div class='n'>Gross margin as booked: <span data-draw='k-gm' data-source='kpi_pl' data-field='gross_margin' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-net'><div class='l'>Net profit / loss · FY to date</div><div class='v dash-skeleton' data-draw='k-net' data-source='kpi_pl' data-field='net' data-row='0' data-fetchpriority='high'>—</div><div class='n'>Includes other income of <span data-draw='k-oi' data-source='kpi_pl' data-field='other_income' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-cash'><div class='l'>Cash &amp; bank, net · as booked</div><div class='v dash-skeleton' data-draw='k-cash' data-source='kpi_cash' data-field='cash' data-row='0' data-fetchpriority='high'>—</div><div class='n'>After overdraft of <span data-draw='k-od' data-source='kpi_cash' data-field='od' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-burn'><div class='l'>Avg monthly net loss · last 3 full months</div><div class='v dash-skeleton' data-draw='k-burn' data-source='kpi_burn' data-field='burn' data-row='0'>—</div><div class='n'>Months of cash at this rate: <span data-draw='k-cover' data-source='kpi_burn' data-field='cover' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-ar'><div class='l'>Clients owe ECOPATH</div><div class='v dash-skeleton' data-draw='k-ar' data-source='kpi_ledger' data-field='ar' data-row='0'>—</div><div class='n'>Clients with a balance: <span data-draw='k-arn' data-source='kpi_ledger' data-field='ar_n' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-ap'><div class='l'>ECOPATH owes vendors</div><div class='v dash-skeleton' data-draw='k-ap' data-source='kpi_ledger' data-field='ap' data-row='0'>—</div><div class='n'>Vendors with a balance: <span data-draw='k-apn' data-source='kpi_ledger' data-field='ap_n' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-po'><div class='l'>Open purchase orders</div><div class='v dash-skeleton' data-draw='k-po' data-source='kpi_po' data-field='open_po' data-row='0'>—</div><div class='n'>Open POs: <span data-draw='k-pon' data-source='kpi_po' data-field='open_po_n' data-row='0'>—</span> · drafts: <span data-draw='k-pod' data-source='kpi_po' data-field='draft_n' data-row='0'>—</span></div></div>
+<div class='ec-card' id='card-tag'><div class='l'>FY revenue tagged to a project</div><div class='v dash-skeleton' data-draw='k-cov' data-source='kpi_proj' data-field='coverage' data-row='0'>—</div><div class='n'>FY costs tagged: <span data-draw='k-ccov' data-source='kpi_proj' data-field='cost_coverage' data-row='0'>—</span></div></div>
+</div>
+<h2 id='trend'>Income vs costs by month</h2>
+<div class='ec-legend'><span><i class='ec-sw' data-draw='sw' data-i='0'></i>Income</span><span><i class='ec-sw' data-draw='sw' data-i='1'></i>Costs (COGS + operating + other expenses)</span></div>
+<div class='ec-chart dash-skeleton' id='monthly-chart' data-draw='monthly' data-source='monthly'></div>
+<p class='ec-note'>Accrual basis, as booked in Zoho Books. Point at a month for its net result.</p>
+<h2 id='cash'>Cash &amp; bank</h2>
+<p class='ec-note'>Balances as recorded in Zoho Books. Most accounts have no bank feed, so these are only as current as the entries.</p>
+<div class='ec-tw'><table class='ec-t' id='bank-table' data-source='bank' data-row-key='account'><thead><tr><th data-field='account'>Account</th><th data-field='type'>Type</th><th class='r' data-field='balance'>Balance</th></tr></thead><tbody data-draw='bank-rows'></tbody></table></div>
+<h2 id='pnl'>Profit &amp; Loss detail · FY to date</h2>
+<div class='ec-tw'><table class='ec-t' id='pnl-table' data-source='pnl_ytd' data-row-key='id'><thead><tr><th data-field='line'>Line</th><th class='r' data-field='amount'>Amount</th></tr></thead><tbody data-draw='pnl-rows'></tbody></table></div>
+</section>
+<section class='ec-tab' id='tab-clients' hidden>
+<h2 id='clients'>Clients</h2>
+<p class='ec-note'>Everything raised for each client in Zoho Books. Click a client for its statement, orders, invoices, payments, expenses and POs. POs are matched to a client by the PO’s Customer field.</p>
+<div class='ec-tw'><table class='ec-t' id='client-table' data-source='client_summary' data-row-key='id'><thead><tr><th data-field='name'>Client</th><th class='r' data-field='quoted'>Quoted</th><th class='r' data-field='ordered'>Sales orders</th><th class='r' data-field='invoiced'>Invoiced</th><th class='r' data-field='received'>Received</th><th class='r' data-field='outstanding'>Owes now</th><th class='r' data-field='credits'>Unused credit</th><th class='r' data-field='expenses'>Expenses booked</th><th class='r' data-field='po_value'>POs raised</th></tr></thead><tbody data-draw='client-rows'></tbody></table></div>
+<div class='ec-detail' id='client-detail' hidden>
+<div class='ec-dh'><h2 id='client-detail-title'><span data-draw='client-name'>—</span></h2><button class='ec-btn' data-clear='client'>Close</button></div>
+<div class='ec-mini' data-draw='client-kpis' data-source='client_summary'></div>
+<h3 id='client-statement'>Statement: invoices and payments</h3>
+<div class='ec-tw'><table class='ec-t' id='client-ledger' data-source='client_ledger' data-row-key='key'><thead><tr><th data-field='date'>Date</th><th data-field='type'>Type</th><th data-field='ref'>Ref</th><th class='r' data-field='debit'>Invoiced</th><th class='r' data-field='credit'>Received</th><th class='r' data-field='balance'>Balance</th></tr></thead><tbody data-draw='client-ledger-rows'></tbody></table></div>
+<div class='ec-two'>
+<div><h3 id='client-sos'>Sales orders / PIs</h3><div class='ec-tw'><table class='ec-t' id='client-so-table' data-source='sorders' data-row-key='salesorder_id'><thead><tr><th data-field='number'>Order</th><th data-field='date'>Date</th><th data-field='status'>Status</th><th data-field='invoiced_status'>Invoicing</th><th class='r' data-field='total'>Value</th></tr></thead><tbody data-draw='client-so-rows'></tbody></table></div></div>
+<div><h3 id='client-invs'>Invoices</h3><div class='ec-tw'><table class='ec-t' id='client-inv-table' data-source='invoices_all' data-row-key='invoice_id'><thead><tr><th data-field='number'>Invoice</th><th data-field='date'>Date</th><th data-field='status'>Status</th><th class='r' data-field='total'>Total</th><th class='r' data-field='balance'>Balance</th></tr></thead><tbody data-draw='client-inv-rows'></tbody></table></div></div>
+<div><h3 id='client-quotes'>Quotes</h3><div class='ec-tw'><table class='ec-t' id='client-quote-table' data-source='quotes' data-row-key='estimate_id'><thead><tr><th data-field='number'>Quote</th><th data-field='date'>Date</th><th data-field='status'>Status</th><th class='r' data-field='total'>Value</th></tr></thead><tbody data-draw='client-quote-rows'></tbody></table></div></div>
+<div><h3 id='client-pays'>Payments received</h3><div class='ec-tw'><table class='ec-t' id='client-pay-table' data-source='cpayments' data-row-key='payment_id'><thead><tr><th data-field='date'>Date</th><th data-field='number'>Payment</th><th data-field='mode'>Mode</th><th class='r' data-field='amount'>Amount</th><th class='r' data-field='unused'>Not yet applied</th></tr></thead><tbody data-draw='client-pay-rows'></tbody></table></div></div>
+<div><h3 id='client-exps'>Expenses booked to this client</h3><div class='ec-tw'><table class='ec-t' id='client-exp-table' data-source='expenses' data-row-key='expense_id'><thead><tr><th data-field='date'>Date</th><th data-field='category'>Category</th><th data-field='description'>Description</th><th class='r' data-field='total'>Amount</th></tr></thead><tbody data-draw='client-exp-rows'></tbody></table></div></div>
+<div><h3 id='client-pos'>POs raised for this client</h3><div class='ec-tw'><table class='ec-t' id='client-po-table' data-source='pos' data-row-key='purchaseorder_id'><thead><tr><th data-field='number'>PO</th><th data-field='date'>Date</th><th data-field='vendor'>Vendor</th><th data-field='status'>Status</th><th class='r' data-field='total'>Value</th></tr></thead><tbody data-draw='client-po-rows'></tbody></table></div></div>
+</div>
+</div>
+<h2 id='projects'>Projects</h2>
+<p class='ec-callout' id='tag-callout'><b data-draw='p-cov' data-source='kpi_proj' data-field='coverage' data-row='0'>—</b> of FY revenue and <b data-draw='p-ccov' data-source='kpi_proj' data-field='cost_coverage' data-row='0'>—</b> of FY costs are tagged to a project in Zoho Books. Untagged money does not appear in this table, so profit per project is incomplete until every invoice, bill and expense carries its project.</p>
+<div class='ec-tw'><table class='ec-t' id='proj-table' data-source='projects' data-row-key='project'><thead><tr><th data-field='project'>Project</th><th data-field='customer'>Client</th><th class='r' data-field='contract_value'>Value in Zoho</th><th class='r' data-field='income'>Income tagged</th><th class='r'>Costs tagged</th><th class='r' data-field='profit'>Profit tagged</th></tr></thead><tbody data-draw='proj-rows'></tbody></table></div>
+<h2 id='unpaid-invoices'>Unpaid invoices, earliest due first</h2>
+<div class='ec-tw'><table class='ec-t' id='inv-table' data-source='invoices' data-row-key='invoice_id'><thead><tr><th data-field='number'>Invoice</th><th data-field='customer'>Client</th><th data-field='due_date'>Due</th><th>Overdue</th><th class='r' data-field='balance'>Balance</th></tr></thead><tbody data-draw='inv-rows'></tbody></table></div>
+</section>
+<section class='ec-tab' id='tab-orders' hidden>
+<h2 id='orders'>Sales orders / PIs</h2>
+<p class='ec-note'>Click any order or invoice to see its line items.</p>
+<div class='ec-tw'><table class='ec-t' id='so-table' data-source='sorders' data-row-key='salesorder_id'><thead><tr><th data-field='number'>Order</th><th data-field='reference'>Client PO ref</th><th data-field='customer'>Client</th><th data-field='date'>Date</th><th data-field='status'>Status</th><th data-field='invoiced_status'>Invoicing</th><th class='r' data-field='total'>Value</th><th class='r' data-field='invoiced'>Invoiced</th></tr></thead><tbody data-draw='so-rows'></tbody></table></div>
+<h2 id='all-invoices'>All invoices</h2>
+<div class='ec-tw'><table class='ec-t' id='allinv-table' data-source='invoices_all' data-row-key='invoice_id'><thead><tr><th data-field='number'>Invoice</th><th data-field='customer'>Client</th><th data-field='project'>Project</th><th data-field='date'>Date</th><th data-field='status'>Status</th><th class='r' data-field='total'>Total</th><th class='r' data-field='balance'>Balance</th></tr></thead><tbody data-draw='allinv-rows'></tbody></table></div>
+<h2 id='quotes'>Quotes</h2>
+<div class='ec-tw'><table class='ec-t' id='quote-table' data-source='quotes' data-row-key='estimate_id'><thead><tr><th data-field='number'>Quote</th><th data-field='customer'>Client</th><th data-field='date'>Date</th><th data-field='status'>Status</th><th class='r' data-field='total'>Value</th></tr></thead><tbody data-draw='quote-rows'></tbody></table></div>
+</section>
+<section class='ec-tab' id='tab-purchases' hidden>
+<h2 id='vendors'>Vendors</h2>
+<p class='ec-note'>Click a vendor for its statement, POs, bills and payments.</p>
+<div class='ec-tw'><table class='ec-t' id='vendor-table' data-source='vendor_summary' data-row-key='id'><thead><tr><th data-field='name'>Vendor</th><th class='r' data-field='po_value'>PO value</th><th class='r' data-field='open_po'>Open POs</th><th class='r' data-field='billed'>Billed</th><th class='r' data-field='paid'>Paid</th><th class='r' data-field='outstanding'>ECOPATH owes</th></tr></thead><tbody data-draw='vendor-rows'></tbody></table></div>
+<div class='ec-detail' id='vendor-detail' hidden>
+<div class='ec-dh'><h2 id='vendor-detail-title'><span data-draw='vendor-name'>—</span></h2><button class='ec-btn' data-clear='vendor'>Close</button></div>
+<div class='ec-mini' data-draw='vendor-kpis' data-source='vendor_summary'></div>
+<h3 id='vendor-statement'>Statement: bills and payments</h3>
+<div class='ec-tw'><table class='ec-t' id='vendor-ledger' data-source='vendor_ledger' data-row-key='key'><thead><tr><th data-field='date'>Date</th><th data-field='type'>Type</th><th data-field='ref'>Ref</th><th class='r' data-field='billed'>Billed</th><th class='r' data-field='paid'>Paid</th><th class='r' data-field='balance'>Owed</th></tr></thead><tbody data-draw='vendor-ledger-rows'></tbody></table></div>
+<h3 id='vendor-pos'>Purchase orders</h3>
+<div class='ec-tw'><table class='ec-t' id='vendor-po-table' data-source='pos' data-row-key='purchaseorder_id'><thead><tr><th data-field='number'>PO</th><th data-field='date'>Date</th><th data-field='customer'>For client</th><th data-field='status'>Status</th><th data-field='billed'>Billing</th><th class='r' data-field='total'>Value</th></tr></thead><tbody data-draw='vendor-po-rows'></tbody></table></div>
+</div>
+<h2 id='pos'>All purchase orders, newest first</h2>
+<div class='ec-tw'><table class='ec-t' id='po-table' data-source='pos' data-row-key='purchaseorder_id'><thead><tr><th data-field='number'>PO</th><th data-field='date'>Date</th><th data-field='vendor'>Vendor</th><th data-field='customer'>For client</th><th data-field='status'>Status</th><th data-field='received'>Receipt</th><th data-field='billed'>Billing</th><th data-field='created_by'>Raised by</th><th class='r' data-field='total'>Value</th></tr></thead><tbody data-draw='po-rows'></tbody></table></div>
+<h2 id='unpaid-bills'>Unpaid bills, earliest due first</h2>
+<div class='ec-tw'><table class='ec-t' id='bill-table' data-source='bills' data-row-key='bill_id'><thead><tr><th data-field='vendor'>Vendor</th><th data-field='number'>Bill</th><th data-field='due_date'>Due</th><th>Overdue</th><th class='r' data-field='balance'>Balance</th></tr></thead><tbody data-draw='bill-rows'></tbody></table></div>
+</section>
+<section class='ec-tab' id='tab-expenses' hidden>
+<div class='ec-two'>
+<div><h2 id='exp-cat'>Expenses by category</h2><div class='ec-tw'><table class='ec-t' id='expcat-table' data-source='exp_by_cat' data-row-key='category'><thead><tr><th data-field='category'>Category</th><th class='r' data-field='count'>Entries</th><th class='r' data-field='total'>Total</th></tr></thead><tbody data-draw='expcat-rows'></tbody></table></div></div>
+<div><h2 id='exp-client'>Expenses by client</h2><div class='ec-tw'><table class='ec-t' id='expcl-table' data-source='exp_by_client' data-row-key='client'><thead><tr><th data-field='client'>Client</th><th class='r' data-field='count'>Entries</th><th class='r' data-field='total'>Total</th></tr></thead><tbody data-draw='expcl-rows'></tbody></table></div></div>
+</div>
+<h2 id='exp-list'>Every expense</h2>
+<div class='ec-filters'><select class='dash-select' aria-label='Client' data-draw='exp-client-sel' data-source='exp_by_client'></select><select class='dash-select' aria-label='Category' data-draw='exp-cat-sel' data-source='exp_by_cat'></select></div>
+<div class='ec-tw'><table class='ec-t' id='exp-table' data-source='expenses' data-row-key='expense_id'><thead><tr><th data-field='date'>Date</th><th data-field='category'>Category</th><th data-field='customer'>Client</th><th data-field='description'>Description</th><th data-field='paid_through'>Paid through</th><th class='r' data-field='total'>Amount</th></tr></thead><tbody data-draw='exp-rows'></tbody></table></div>
+</section>
+<section class='ec-tab' id='tab-site' hidden>
+<h2 id='site'>Site work, tasks, inventory and labour</h2>
+<p class='ec-callout'>Not connected yet. This tab will show work progress and daily reports, tasks and who they are assigned to, material inventory per site, and labour and site expenses, read from Powerplay. Zoho Books does not track stock, so inventory will come from Powerplay.</p>
+</section>
+<details id='notes'><summary>About these numbers</summary><ul>
+<li>Source: Zoho Books, organisation Eco Path Innovations Private Limited. The older Eco Path Innovations LLP books are not included.</li>
+<li>Revenue is Operating Income on an accrual basis. Draft and void invoices are not counted as invoiced.</li>
+<li>Gross margin is as booked. Fuel, raw materials, site expenses, transport and machinery rent are booked as operating expenses, not cost of goods sold, so gross margin is overstated until they are reclassified.</li>
+<li>Cash is the Zoho book balance of every active bank, FD, cash and payroll account, with the HDFC overdraft as a negative. It is not a live bank feed.</li>
+<li>Client and vendor statements list invoices, bills and payments only, from this Zoho organisation. Opening balances, credit notes and vendor credits are not in them, so their running balance can differ from the ledger balance.</li>
+<li>POs are linked to a client only through the PO’s Customer field, matched by name.</li>
+<li>Project figures include only transactions tagged to a Zoho project.</li>
+<li>Not connected yet: Powerplay (site work, tasks, inventory, labour), Zoho Payroll detail, Google Drive documents, Gmail.</li>
+</ul></details>
+</div>
+<script src='core.js'></script>
+<script src='loaders.js'></script>
+<script src='calcs.js'></script>
+<script src='overview.js'></script>
+<script src='tabs.js'></script>
