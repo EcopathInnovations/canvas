@@ -125,3 +125,11 @@ test('top_receivables and top_payables keep the five largest', () => {
   assert.deepEqual(calcs.top_receivables.fn(c).map((r) => r.receivable), [9, 8, 7, 5, 3]);
   assert.deepEqual(calcs.top_payables.fn(c).map((r) => r.payable), [9, 8, 7, 5, 3]);
 });
+
+test('spend_periods daily: last 30 days, newest first, each compared with the day before', () => {
+  const txns = [T({ date: '2026-01-07', amount: 10 }), T({ date: '2026-01-06', amount: 25 }), T({ date: '2026-01-06', amount: 5, offset: 'Salaries and Employee Wages' })];
+  const rows = calcs.spend_periods.fn(txns, [], { today: '2026-01-07', view: 'daily' });
+  assert.equal(rows.length, 30);
+  assert.deepEqual([rows[0].from, rows[0].to, rows[0].current, rows[0].total, rows[0].prev_total], ['2026-01-07', '2026-01-07', true, 10, 30]);
+  assert.deepEqual([rows[1].from, rows[1].current, rows[1].total, rows[1].salary], ['2026-01-06', false, 30, 5]);
+});

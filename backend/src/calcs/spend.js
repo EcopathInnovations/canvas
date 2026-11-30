@@ -8,6 +8,8 @@
 //   the 1st to today (monthly view added 2026-11-30 at the founders' request).
 import { istToday, addDays, mondayOf, monthStart, monthEnd, cashWindowStart, WEEKS_BACK, MONTHS_BACK } from '../lib/dates.js';
 
+const DAYS_BACK = 30;
+
 const lc = (s) => String(s || '').toLowerCase();
 
 // Accounts that only pass salaries through (Zoho Payroll's clearing account). Money arriving
@@ -84,8 +86,8 @@ export const spendCalcs = {
     fn: (txns, vpayments) => classified(txns, vpayments).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount),
   },
   spend_periods: {
-    title: 'Cash paid out, by week or month',
-    description: 'All cash paid out of ECOPATH\'s bank, cash and card accounts, India time. Weekly: Monday to Sunday, last 8 weeks. Monthly: calendar months, last 3. The current period runs to today and is compared with the same days of the period before. Salaries are fixed monthly salaries. Paid in cash is the part paid from cash in hand (Petty Cash).',
+    title: 'Cash paid out, by day, week or month',
+    description: 'All cash paid out of ECOPATH\'s bank, cash and card accounts, India time. Daily: last 30 days. Weekly: Monday to Sunday, last 8 weeks. Monthly: calendar months, last 3. The current period runs to today and is compared with the same days of the period before. Salaries are fixed monthly salaries. Paid in cash is the part paid from cash in hand (Petty Cash).',
     inputs: ['cash_out', 'vpayments'],
     params: ['today', 'view'],
     // Newest period first.
@@ -100,7 +102,14 @@ export const spendCalcs = {
         const cash = sum(rows.filter((r) => isCashInHand(r.account_type, r.account)));
         return { total: sum(rows), salary, non_salary: sum(rows) - salary, cash, n: rows.length };
       };
-      const spans = monthly
+      const daily = p?.view === 'daily';
+      const spans = daily
+        ? // Daily (added 2026-12-01): the last 30 days, each compared with the day before.
+          Array.from({ length: DAYS_BACK }, (_, i) => {
+            const from = addDays(today, -i);
+            return { from, end: from, prev: [addDays(from, -1), addDays(from, -1)] };
+          })
+        : monthly
         ? Array.from({ length: MONTHS_BACK }, (_, i) => {
             const from = monthStart(today, -i);
             const end = monthEnd(from);

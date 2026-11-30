@@ -11,16 +11,15 @@ const PAID = { '': 'From any account', cash: 'Paid in cash', bank: 'Paid from ba
 const inCash = (r) => r.account_type === 'cash' && !/undeposited/i.test(r.account || '');
 
 // Every payment behind the Overview's "Cash paid" cards (spend_periods / spend_detail).
-// Opened from the Overview with ?pview=weekly|monthly&pfrom=<period start>&pkind=salary|other&ppaid=cash|bank#cash-paid.
+// Opened from the Overview with ?pview=daily|weekly|monthly&pfrom=<period start>&pkind=salary|other&ppaid=cash|bank#cash-paid.
 function CashPaidOut({ sp, set }) {
   const { hash } = useLocation();
-  const view = sp.get('pview') === 'monthly' ? 'monthly' : 'weekly';
+  const view = ['daily', 'monthly'].includes(sp.get('pview')) ? sp.get('pview') : 'weekly';
   const kind = KINDS[sp.get('pkind') || ''] ? sp.get('pkind') || '' : '';
   const paidFrom = PAID[sp.get('ppaid') || ''] ? sp.get('ppaid') || '' : '';
   const periods = useData('spend_periods', { view });
   const detail = useData('spend_detail');
   const rows = rowsOf(periods);
-  const monthly = view === 'monthly';
   const p = rows.find((x) => x.key === sp.get('pfrom')) || rows[0];
   const shown = (r) => r.counted && p && r.date >= p.from && r.date <= p.to && (!kind || (kind === 'salary') === r.salary) && (!paidFrom || (paidFrom === 'cash') === inCash(r));
   const picked = rowsOf(detail).filter(shown);
@@ -30,14 +29,15 @@ function CashPaidOut({ sp, set }) {
   }, [hash, detail.status]);
   return (
     <section id="cash-paid">
-      <h2>Cash paid out{p ? `, ${periodName(p, monthly)}` : ''}</h2>
+      <h2>Cash paid out{p ? `, ${periodName(p, view)}` : ''}</h2>
       <div className="filters">
         <select value={view} onChange={(e) => set({ pview: e.target.value, pfrom: '' })}>
+          <option value="daily">Daily</option>
           <option value="weekly">Weekly</option>
           <option value="monthly">Monthly</option>
         </select>
         <select value={p?.key || ''} onChange={(e) => set({ pfrom: e.target.value })} disabled={!rows.length}>
-          {rows.map((x, i) => <option key={x.key} value={x.key}>{periodOption(x, i, monthly)}</option>)}
+          {rows.map((x, i) => <option key={x.key} value={x.key}>{periodOption(x, i, view)}</option>)}
         </select>
         <select value={kind} onChange={(e) => set({ pkind: e.target.value })}>
           {Object.entries(KINDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
