@@ -42,7 +42,7 @@ export default function Summary() {
         <Kpi label="Revenue, FY to date" d={pl} field="revenue" fmt={inr} />
         <Kpi label="Gross margin (as booked)" d={pl} field="gross_margin" fmt={pct} />
         <Kpi label="Net profit / loss" d={pl} field="net" fmt={inr} tone={neg} />
-        <Kpi label="Net cash & bank" d={cash} field="cash" fmt={inr} tone={neg} sub={(r) => `Overdraft ${inr(r.od)}`} />
+        <Kpi label="Net cash & bank" d={cash} field="cash" fmt={inr} tone={neg} sub={(r) => `Overdraft ${inr(r.od)} · cash in hand ${inr(r.in_hand)}`} />
         <Kpi label="Monthly net loss (3-month avg)" d={burn} field="burn" fmt={(v) => (v == null ? '—' : v <= 0 ? 'None, profitable' : inr(v))} sub={(r) => (r.cover ? `${r.cover.toFixed(1)} months of cash` : '')} />
         <Kpi label="Clients owe ECOPATH" d={ledger} field="ar" fmt={inr} sub={(r) => `${r.ar_n} clients`} />
         <Kpi label="ECOPATH owes vendors" d={ledger} field="ap" fmt={inr} sub={(r) => `${r.ap_n} vendors`} />

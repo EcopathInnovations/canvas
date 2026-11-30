@@ -6,7 +6,7 @@ import { Table, Source, Callout } from '../components/ui.jsx';
 import { short, periodOption } from '../lib/periods.js';
 
 
-// Cash in the bank: the three accounts the founders watch (cash_in_bank calc).
+// Cash in the bank and in hand: the three bank accounts the founders watch plus cash in hand (cash_in_bank calc).
 function CashInBank() {
   const d = useData('cash_in_bank');
   const rows = rowsOf(d);
@@ -14,13 +14,13 @@ function CashInBank() {
   const tip = d.status === 'ok' ? `${d.data.title}: ${d.data.description}` : '';
   return (
     <>
-      <h2>Cash in the bank</h2>
+      <h2>Cash in the bank and in hand</h2>
       <section className="kpis">
         {(rows.length ? rows : [{ key: 'total', label: 'Total' }]).map((r) => (
           <div className={`kpi${r.key === 'total' ? ' lead' : ''}`} key={r.key} title={tip}>
             <span>{r.label}</span>
             <b className={r.balance < 0 ? 'bad' : ''}>{d.status === 'loading' ? '…' : d.status === 'error' ? '—' : r.key !== 'total' && !r.found ? 'Not found' : inr(r.balance)}</b>
-            <small>{r.key === 'total' ? 'Net of the overdraft' : r.account}</small>
+            <small>{r.key === 'total' ? 'Net of the overdraft, cash included' : r.account}</small>
           </div>
         ))}
       </section>
@@ -54,7 +54,8 @@ function CashPaid() {
   const open = (kind) => {
     if (!r) return;
     const q = new URLSearchParams({ pview: view, pfrom: r.from });
-    if (kind) q.set('pkind', kind);
+    if (kind === 'cash') q.set('ppaid', 'cash');
+    else if (kind) q.set('pkind', kind);
     nav(`/expenses?${q}#cash-paid`);
   };
   const card = { tip, open, off: !r };
@@ -91,10 +92,15 @@ function CashPaid() {
           <b>{val(r?.non_salary)}</b>
           <small>Vendors, advances, site and office costs, reimbursements</small>
         </Card>
+        <Card {...card} kind="cash">
+          <span>Paid in cash</span>
+          <b>{val(r?.cash)}</b>
+          <small>Part of the total, paid from cash in hand (Petty Cash)</small>
+        </Card>
       </section>
       <Callout>
         Cash actually paid out of ECOPATH's bank, cash and card accounts, including vendor advances, as recorded in Zoho
-        Books. Moving money between ECOPATH's own accounts, loans and refunds are not counted. Payments are often entered
+        Books. Payments made in cash count once they are entered against Petty Cash in Zoho. Moving money between ECOPATH's own accounts, loans and refunds are not counted. Payments are often entered
         days late, so recent days read low and will change{latest ? `; the latest payment recorded is dated ${date(latest)}` : ''}.
         Click a card to see the payments.
       </Callout>

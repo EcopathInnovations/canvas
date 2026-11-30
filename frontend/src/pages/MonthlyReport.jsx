@@ -18,6 +18,9 @@ export default function MonthlyReport() {
   const topAr = useData('top_receivables');
   const topAp = useData('top_payables');
   const detail = useData('cashflow_detail');
+  const cashBox = useData('cash_in_hand_monthly');
+  const cashTxns = useData('cash_12m');
+  const [showCash, setShowCash] = useState(false);
   const rows = rowsOf(d);
   const months = rows[0]?.months.map((m) => m.month) || [];
   const [open, setOpen] = useState(() => new Set());
@@ -110,6 +113,41 @@ export default function MonthlyReport() {
           />
           <Source d={detail} />
         </>
+      )}
+
+      <h3>Cash in hand</h3>
+      <Table
+        d={cashBox}
+        rowKey={(r) => r.key}
+        onRow={() => setShowCash(!showCash)}
+        selected={() => showCash}
+        prep={(rs) => rs.map((r) => ({ ...r, depth: r.kind === 'line' ? 1 : 0 }))}
+        cols={[{ label: 'Line', v: (r) => r.label, pad: (r) => `${r.kind === 'line' ? 30 : 10}px`, cls: (r) => (r.kind === 'line' ? 'muted' : '') }]
+          .concat(months.map((m, i) => ({ label: mon(m), n: 1, v: (r) => (r.kind === 'net' ? inr(r.months[i]?.amount) : signed(r, r.months[i]?.amount)), cls: (r) => tone(r, r.months[i]?.amount) })))
+          .concat([{ label: 'Now', n: 1, v: (r) => (r.kind === 'net' ? inr(r.total) : ''), cls: (r) => tone(r, r.total) }])}
+      />
+      <Callout>
+        Cash received and paid by hand, as entered in Zoho Books against Petty Cash (and any other cash account; Undeposited
+        Funds is left out, as it holds cheques and payments waiting to be banked). Cash paid out here is already part of
+        "Paid out" above; money moved between cash and the bank is not, as it stays within ECOPATH. Month-end balances
+        are worked back from today's balance, so they are only as complete as the cash entries in Zoho. Click the table to
+        see {monthName(cur)}'s cash entries.
+      </Callout>
+      <Source d={cashBox} />
+      {showCash && (
+        <Table
+          d={cashTxns}
+          prep={(rs) => rs.filter((t) => t.account_type === 'cash' && !/undeposited/i.test(t.account) && t.date.startsWith(cur.slice(0, 7))).sort((a, b) => b.date.localeCompare(a.date))}
+          rowKey={(t) => t.txn_id + t.account_id}
+          empty="No cash entries this month."
+          cols={[
+            { label: 'Date', v: (t) => date(t.date) },
+            { label: 'Type', v: (t) => t.type_label },
+            { label: 'Detail', v: (t) => t.payee || t.description || t.offset },
+            { label: 'Account', v: (t) => t.account },
+            { label: 'Amount', v: (t) => full(t.out ? -t.amount : t.amount), n: 1 },
+          ]}
+        />
       )}
 
       <h3>Still to come in and still to pay, as of today</h3>

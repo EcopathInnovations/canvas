@@ -7,8 +7,8 @@
 // - Transfers between ECOPATH's own accounts are left out on both sides. Capital, loans and
 //   refunds to clients are shown apart, as they are neither revenue nor spending. Opening
 //   balance entries are left out.
-import { classify, isPayrollAccount } from './spend.js';
-import { istToday, monthStart, REPORT_MONTHS, COMPANY_START } from '../lib/dates.js';
+import { classify, isPayrollAccount, isCashInHand } from './spend.js';
+import { istToday, monthStart, monthEnd, REPORT_MONTHS, COMPANY_START } from '../lib/dates.js';
 
 // Money in, by Zoho transaction type.
 const IN_TYPES = {
@@ -134,6 +134,45 @@ export const cashflowCalcs = {
       }
       out.push(row({ key: 'net_all', section: 'net', label: 'Net change in cash', kind: 'net', sign: 1 }, months.map((_, i) => sectionTotals.in[i] + sectionTotals.out[i] + sectionTotals.fin[i])));
       return out;
+    },
+  },
+  // Cash in hand by month (added 2026-12-01). Cash comes in and goes out by hand and is entered
+  // in Zoho against Petty Cash, so this follows the cash accounts on their own, including
+  // money moved to and from the bank. Month-end balances are worked back from today's balance.
+  cash_in_hand_monthly: {
+    title: 'Cash in hand by month',
+    description: 'Money into and out of cash in hand (Petty Cash and any other cash account, not Undeposited Funds) by calendar month, from June 2026, as entered in Zoho Books, with the balance at each month end worked back from today\'s balance.',
+    inputs: ['cash_12m', 'bank'],
+    params: ['today'],
+    fn: (txns, bank, p) => {
+      const today = todayOf(p);
+      const months = monthsOf(today);
+      const cash = txns.filter((t) => isCashInHand(t.account_type, t.account));
+      const now = bank.filter((r) => isCashInHand(r.type, r.account)).reduce((s, r) => s + (Number(r.balance) || 0), 0);
+      const signed = (t) => (t.out ? -t.amount : t.amount);
+      const LINES = [
+        { key: 'from_bank', label: 'Taken out of the bank', sign: 1, test: (t) => !t.out && t.type === 'transfer_fund' },
+        { key: 'in_other', label: 'Cash received from others', sign: 1, test: (t) => !t.out && t.type !== 'transfer_fund' && t.type !== 'opening_balance' },
+        { key: 'spent', label: 'Paid out in cash', sign: -1, test: (t) => t.out && t.type !== 'transfer_fund' && t.type !== 'opening_balance' },
+        { key: 'to_bank', label: 'Put back into the bank', sign: -1, test: (t) => t.out && t.type === 'transfer_fund' },
+      ];
+      const amounts = (test) => months.map((m) => cash.filter((t) => t.date.slice(0, 7) === m.slice(0, 7) && test(t)).reduce((s, t) => s + t.amount, 0));
+      const row = (o, by) => ({ ...o, months: by.map((amount, i) => ({ month: months[i], amount })), total: by.reduce((s, v) => s + v, 0) });
+      const lines = LINES.map((l) => row({ key: l.key, label: l.label, sign: l.sign, kind: 'line' }, amounts(l.test)));
+      const totIn = months.map((_, i) => lines[0].months[i].amount + lines[1].months[i].amount);
+      const totOut = months.map((_, i) => lines[2].months[i].amount + lines[3].months[i].amount);
+      // Balance at the end of month m = today's balance less everything dated after that month.
+      const end = months.map((m) => {
+        const last = monthEnd(m) < today ? monthEnd(m) : today;
+        return now - cash.filter((t) => t.date > last).reduce((s, t) => s + signed(t), 0);
+      });
+      const endRow = row({ key: 'end', label: 'Cash in hand at month end', sign: 1, kind: 'net' }, end);
+      endRow.total = now;
+      return [
+        lines[0], lines[1], row({ key: 'in', label: 'Total cash in', sign: 1, kind: 'total' }, totIn),
+        lines[2], lines[3], row({ key: 'out', label: 'Total cash out', sign: -1, kind: 'total' }, totOut),
+        endRow,
+      ];
     },
   },
 };

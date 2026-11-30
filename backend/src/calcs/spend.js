@@ -14,6 +14,10 @@ const lc = (s) => String(s || '').toLowerCase();
 // in them is salary paid out; what leaves them is the same money again, so it is ignored.
 export const isPayrollAccount = (name) => /payroll/i.test(name || '');
 
+// Cash in hand: Zoho's cash-type accounts (Petty Cash and any other cash box), but not
+// Undeposited Funds, which holds received cheques and payments waiting to be banked.
+export const isCashInHand = (type, name) => type === 'cash' && !/undeposited/i.test(name || '');
+
 // Expense accounts that are fixed monthly salary.
 export const isSalaryAccount = (name) => /salar|director remuneration|^wages?\b/i.test(name || '');
 
@@ -81,7 +85,7 @@ export const spendCalcs = {
   },
   spend_periods: {
     title: 'Cash paid out, by week or month',
-    description: 'All cash paid out of ECOPATH\'s bank, cash and card accounts, India time. Weekly: Monday to Sunday, last 8 weeks. Monthly: calendar months, last 3. The current period runs to today and is compared with the same days of the period before. Salaries are fixed monthly salaries.',
+    description: 'All cash paid out of ECOPATH\'s bank, cash and card accounts, India time. Weekly: Monday to Sunday, last 8 weeks. Monthly: calendar months, last 3. The current period runs to today and is compared with the same days of the period before. Salaries are fixed monthly salaries. Paid in cash is the part paid from cash in hand (Petty Cash).',
     inputs: ['cash_out', 'vpayments'],
     params: ['today', 'view'],
     // Newest period first.
@@ -93,7 +97,8 @@ export const spendCalcs = {
       const totals = (from, to) => {
         const rows = spent.filter(inRange(from, to));
         const salary = sum(rows.filter((r) => r.salary));
-        return { total: sum(rows), salary, non_salary: sum(rows) - salary, n: rows.length };
+        const cash = sum(rows.filter((r) => isCashInHand(r.account_type, r.account)));
+        return { total: sum(rows), salary, non_salary: sum(rows) - salary, cash, n: rows.length };
       };
       const spans = monthly
         ? Array.from({ length: MONTHS_BACK }, (_, i) => {

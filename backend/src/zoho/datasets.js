@@ -28,7 +28,7 @@ const bankTxnsSince = async (from) => {
       (page) => String(page[page.length - 1].date) < from,
     );
     truncated = truncated || r.truncated;
-    rows = rows.concat(r.items.map(L.bankTxn).filter((t) => String(t.date) >= from));
+    rows = rows.concat(r.items.map(L.bankTxn).filter((t) => String(t.date) >= from).map((t) => ({ ...t, account_type: a.account_type || '' })));
   }
   return { rows, truncated };
 };

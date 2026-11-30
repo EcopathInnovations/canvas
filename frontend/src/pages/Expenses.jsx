@@ -6,19 +6,23 @@ import { Table, Source, Callout } from '../components/ui.jsx';
 import { periodName, periodOption } from '../lib/periods.js';
 
 const KINDS = { '': 'All payments', salary: 'Salaries only', other: 'All other expenses' };
+const PAID = { '': 'From any account', cash: 'Paid in cash', bank: 'Paid from bank or card' };
+// Same rule as backend isCashInHand: cash accounts, but not Undeposited Funds.
+const inCash = (r) => r.account_type === 'cash' && !/undeposited/i.test(r.account || '');
 
 // Every payment behind the Overview's "Cash paid" cards (spend_periods / spend_detail).
-// Opened from the Overview with ?pview=weekly|monthly&pfrom=<period start>&pkind=salary|other#cash-paid.
+// Opened from the Overview with ?pview=weekly|monthly&pfrom=<period start>&pkind=salary|other&ppaid=cash|bank#cash-paid.
 function CashPaidOut({ sp, set }) {
   const { hash } = useLocation();
   const view = sp.get('pview') === 'monthly' ? 'monthly' : 'weekly';
   const kind = KINDS[sp.get('pkind') || ''] ? sp.get('pkind') || '' : '';
+  const paidFrom = PAID[sp.get('ppaid') || ''] ? sp.get('ppaid') || '' : '';
   const periods = useData('spend_periods', { view });
   const detail = useData('spend_detail');
   const rows = rowsOf(periods);
   const monthly = view === 'monthly';
   const p = rows.find((x) => x.key === sp.get('pfrom')) || rows[0];
-  const shown = (r) => r.counted && p && r.date >= p.from && r.date <= p.to && (!kind || (kind === 'salary') === r.salary);
+  const shown = (r) => r.counted && p && r.date >= p.from && r.date <= p.to && (!kind || (kind === 'salary') === r.salary) && (!paidFrom || (paidFrom === 'cash') === inCash(r));
   const picked = rowsOf(detail).filter(shown);
   const total = picked.reduce((s, r) => s + r.amount, 0);
   useEffect(() => {
@@ -37,6 +41,9 @@ function CashPaidOut({ sp, set }) {
         </select>
         <select value={kind} onChange={(e) => set({ pkind: e.target.value })}>
           {Object.entries(KINDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+        <select value={paidFrom} onChange={(e) => set({ ppaid: e.target.value })}>
+          {Object.entries(PAID).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
         </select>
       </div>
       {detail.status === 'ok' && p && (
