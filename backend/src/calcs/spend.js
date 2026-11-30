@@ -4,8 +4,9 @@
 // - Moving money between ECOPATH's own accounts is not spending.
 // - Salaries are fixed monthly salaries only, founders included. Everything else paid to
 //   staff (reimbursements, allowances, EMIs, site advances) is an expense.
-// - Weeks run Monday to Sunday, India time. "This week" is Monday to today.
-import { istToday, addDays, mondayOf, WEEKS_BACK } from '../lib/dates.js';
+// - Weeks run Monday to Sunday, India time. "This week" is Monday to today; "this month" is
+//   the 1st to today (monthly view added 2026-11-30 at the founders' request).
+import { istToday, addDays, mondayOf, monthStart, monthEnd, cashWindowStart, WEEKS_BACK, MONTHS_BACK } from '../lib/dates.js';
 
 const lc = (s) => String(s || '').toLowerCase();
 
@@ -79,26 +80,43 @@ export const spendCalcs = {
     fn: (txns, vpayments) => classified(txns, vpayments).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount),
   },
   spend_periods: {
-    title: 'Cash paid out: today, yesterday, this week',
-    description: 'Cash paid out of all bank, cash and card accounts, India time. This week is Monday to today, compared with the same days last week. Salaries are fixed monthly salaries.',
+    title: 'Cash paid out, by week or month',
+    description: 'All cash paid out of ECOPATH\'s bank, cash and card accounts, India time. Weekly: Monday to Sunday, last 8 weeks. Monthly: calendar months, last 3. The current period runs to today and is compared with the same days of the period before. Salaries are fixed monthly salaries.',
     inputs: ['cash_out', 'vpayments'],
-    params: ['today'],
+    params: ['today', 'view'],
+    // Newest period first.
     fn: (txns, vpayments, p) => {
       const today = todayOf(p);
-      const mon = mondayOf(today);
+      const monthly = p?.view === 'monthly';
+      const windowStart = cashWindowStart(today);
       const spent = classified(txns, vpayments).filter((r) => r.counted);
-      const period = (key, label, from, to) => {
+      const totals = (from, to) => {
         const rows = spent.filter(inRange(from, to));
         const salary = sum(rows.filter((r) => r.salary));
-        return { key, label, from, to, total: sum(rows), salary, non_salary: sum(rows) - salary, n: rows.length };
+        return { total: sum(rows), salary, non_salary: sum(rows) - salary, n: rows.length };
       };
+      const spans = monthly
+        ? Array.from({ length: MONTHS_BACK }, (_, i) => {
+            const from = monthStart(today, -i);
+            const end = monthEnd(from);
+            // This month: the same days of the month before, cut at that month's last day.
+            // A finished month: the whole month before.
+            const pFrom = monthStart(from, -1);
+            const sameDay = addDays(pFrom, Math.round((Date.parse(today) - Date.parse(from)) / 864e5));
+            const pTo = end > today && sameDay < monthEnd(pFrom) ? sameDay : monthEnd(pFrom);
+            return { from, end, prev: [pFrom, pTo] };
+          })
+        : Array.from({ length: WEEKS_BACK }, (_, i) => {
+            const from = addDays(mondayOf(today), -7 * i);
+            const end = addDays(from, 6);
+            return { from, end, prev: [addDays(from, -7), addDays(end > today ? today : end, -7)] };
+          });
       const latest = txns.reduce((m, t) => (t.date > m ? t.date : m), '');
-      return [
-        period('today', 'Today', today, today),
-        period('yesterday', 'Yesterday', addDays(today, -1), addDays(today, -1)),
-        period('week', 'This week', mon, today),
-        period('last_week', 'Same days last week', addDays(mon, -7), addDays(today, -7)),
-      ].map((r) => ({ ...r, latest_entry: latest }));
+      return spans.map(({ from, end, prev }) => {
+        const to = end > today ? today : end;
+        const before = prev[0] >= windowStart ? { prev_from: prev[0], prev_to: prev[1], prev_total: totals(prev[0], prev[1]).total } : { prev_from: '', prev_to: '', prev_total: null };
+        return { key: from, from, to, current: end >= today, ...totals(from, to), ...before, latest_entry: latest };
+      });
     },
   },
   spend_by_cat: {

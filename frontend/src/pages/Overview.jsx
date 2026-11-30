@@ -7,30 +7,115 @@ import MonthlyChart from '../components/MonthlyChart.jsx';
 
 const neg = (v) => (v < 0 ? 'bad' : 'ok');
 const short = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const month = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const addDays = (s, n) => {
+  const d = new Date(s + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 const weekday = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 
-// Today / yesterday / this week of cash paid out (KAN-4 item 1).
-function SpendStrip({ d }) {
+// Cash in the bank: the three accounts the founders watch (cash_in_bank calc).
+function CashInBank() {
+  const d = useData('cash_in_bank');
   const rows = rowsOf(d);
-  const get = (k) => rows.find((r) => r.key === k);
-  const last = get('last_week');
-  const card = (k, extra) => {
-    const r = get(k);
-    return (
-      <div className="kpi" key={k} title={d.status === 'ok' ? `${d.data.title}: ${d.data.description}` : ''}>
-        <span>{r ? `${r.label} (${r.from === r.to ? short(r.from) : `${short(r.from)} – ${short(r.to)}`})` : k}</span>
-        <b>{d.status === 'loading' ? '…' : r ? inr(r.total) : '—'}</b>
-        {r && <small>Salaries {inr(r.salary)} · other {inr(r.non_salary)} · {r.n} {r.n === 1 ? 'payment' : 'payments'}</small>}
-        {r && extra && <small>{extra(r)}</small>}
-      </div>
-    );
-  };
+  const missing = rows.filter((r) => r.key !== 'total' && !r.found);
+  const tip = d.status === 'ok' ? `${d.data.title}: ${d.data.description}` : '';
   return (
-    <section className="kpis">
-      {card('today')}
-      {card('yesterday')}
-      {card('week', () => (last ? `Same days last week ${inr(last.total)}` : ''))}
-    </section>
+    <>
+      <h2>Cash in the bank</h2>
+      <section className="kpis">
+        {(rows.length ? rows : [{ key: 'total', label: 'Total' }]).map((r) => (
+          <div className={`kpi${r.key === 'total' ? ' lead' : ''}`} key={r.key} title={tip}>
+            <span>{r.label}</span>
+            <b className={r.balance < 0 ? 'bad' : ''}>{d.status === 'loading' ? '…' : d.status === 'error' ? '—' : r.key !== 'total' && !r.found ? 'Not found' : inr(r.balance)}</b>
+            <small>{r.key === 'total' ? 'Net of the overdraft' : r.account}</small>
+          </div>
+        ))}
+      </section>
+      {missing.length > 0 && <Callout>No active Zoho account matched: {missing.map((r) => r.label).join(', ')}.</Callout>}
+      <Source d={d} />
+    </>
+  );
+}
+
+// All cash paid out in a week or month, with the payments behind it (KAN-4, monthly added 2026-11-30).
+function CashPaid() {
+  const [view, setView] = useState('weekly');
+  const [key, setKey] = useState('');
+  const d = useData('spend_periods', { view });
+  const detail = useData('spend_detail');
+  const rows = rowsOf(d);
+  const r = rows.find((x) => x.key === key) || rows[0];
+  const monthly = view === 'monthly';
+  const name = (x) => (monthly ? month(x.from) : `${short(x.from)} – ${short(addDays(x.from, 6))}`);
+  const unit = monthly ? 'month' : 'week';
+  const tip = d.status === 'ok' ? `${d.data.title}: ${d.data.description}` : '';
+  const val = (v) => (d.status === 'loading' ? '…' : r ? inr(v) : '—');
+  const latest = rows[0]?.latest_entry;
+  const change = r && r.prev_total != null ? r.total - r.prev_total : null;
+  return (
+    <>
+      <h2>Cash paid</h2>
+      <div className="filters">
+        <select value={view} onChange={(e) => { setView(e.target.value); setKey(''); }}>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+        <select value={r?.key || ''} onChange={(e) => setKey(e.target.value)} disabled={!rows.length}>
+          {rows.map((x, i) => (
+            <option key={x.key} value={x.key}>{i === 0 ? `This ${unit} (${name(x)})` : i === 1 ? `Last ${unit} (${name(x)})` : name(x)}</option>
+          ))}
+        </select>
+      </div>
+      <section className="kpis">
+        <div className="kpi lead" title={tip}>
+          <span>Total paid{r?.current ? `, ${short(r.from)} to today` : ''}</span>
+          <b>{val(r?.total)}</b>
+          {r && <small>{r.n} {r.n === 1 ? 'payment' : 'payments'}</small>}
+          {change != null && (
+            <small>
+              {r.current ? `Same days last ${unit}` : `${monthly ? 'Month' : 'Week'} before`} {inr(r.prev_total)} ({change >= 0 ? '+' : '−'}{inr(Math.abs(change))})
+            </small>
+          )}
+        </div>
+        <div className="kpi" title={tip}>
+          <span>Salaries</span>
+          <b>{val(r?.salary)}</b>
+          <small>Fixed monthly salaries, founders included</small>
+        </div>
+        <div className="kpi" title={tip}>
+          <span>All other expenses</span>
+          <b>{val(r?.non_salary)}</b>
+          <small>Vendors, advances, site and office costs, reimbursements</small>
+        </div>
+      </section>
+      <Callout>
+        Cash actually paid out of ECOPATH's bank, cash and card accounts, including vendor advances, as recorded in Zoho
+        Books. Moving money between ECOPATH's own accounts, loans and refunds are not counted. Payments are often entered
+        days late, so recent days read low and will change{latest ? `; the latest payment recorded is dated ${date(latest)}` : ''}.
+      </Callout>
+      <Source d={d} />
+      {r && (
+        <>
+          <h3>Payments, {name(r)}</h3>
+          <Table
+            d={detail}
+            prep={(rs) => rs.filter((x) => x.counted && x.date >= r.from && x.date <= r.to)}
+            rowKey={(x) => x.txn_id + x.account_id}
+            empty="No payments recorded in this period."
+            cols={[
+              { label: 'Date', v: (x) => date(x.date) },
+              { label: 'Category', v: (x) => x.category },
+              { label: 'Detail', v: (x) => x.detail },
+              { label: 'Paid from', v: (x) => x.account },
+              { label: 'Amount', v: (x) => full(x.amount), n: 1 },
+            ]}
+          />
+          <Source d={detail} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -81,7 +166,6 @@ function SpendByCategory() {
 
 export default function Overview() {
   const nav = useNavigate();
-  const spend = useData('spend_periods');
   const projects = useData('project_summary');
   const topAr = useData('top_receivables');
   const topAp = useData('top_payables');
@@ -95,17 +179,10 @@ export default function Overview() {
   const bank = useData('bank');
   const pnl = useData('pnl_ytd');
 
-  const latest = rowsOf(spend)[0]?.latest_entry;
   return (
     <>
-      <h2>Cash paid out</h2>
-      <SpendStrip d={spend} />
-      <Callout>
-        Cash actually paid out of ECOPATH's bank, cash and card accounts, including vendor advances, as recorded in Zoho
-        Books. Moving money between ECOPATH's own accounts is not counted. Payments are often entered days late, so recent
-        days read low and will change{latest ? `; the latest payment recorded is dated ${date(latest)}` : ''}.
-      </Callout>
-      <Source d={spend} />
+      <CashInBank />
+      <CashPaid />
 
       <SpendByCategory />
 

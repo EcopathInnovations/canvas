@@ -21,6 +21,20 @@ export const fyStart = (s) => {
   return `${m >= 4 ? y : y - 1}-04-01`;
 };
 
-// How far back the cash-out data goes: this week plus the 7 before it.
+// First day of the month that contains s, and of the month n months later (n may be negative).
+export const monthStart = (s, n = 0) => {
+  const [y, m] = s.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return fmt(d);
+};
+export const monthEnd = (s) => addDays(monthStart(s, 1), -1);
+
+// How far back the cash-out data goes: this week plus the 7 before it, and this month plus
+// the 2 before it, whichever reaches further.
 export const WEEKS_BACK = 8;
-export const cashWindowStart = (today) => addDays(mondayOf(today), -7 * (WEEKS_BACK - 1));
+export const MONTHS_BACK = 3;
+export const cashWindowStart = (today) => {
+  const w = addDays(mondayOf(today), -7 * (WEEKS_BACK - 1));
+  const m = monthStart(today, -(MONTHS_BACK - 1));
+  return w < m ? w : m;
+};

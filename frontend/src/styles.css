@@ -20,6 +20,7 @@ a, button.link { color: var(--accent); background: none; border: 0; padding: 0; 
 .bad { color: var(--bad); } .ok { color: var(--ok); }
 .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.kpi.lead { border-color: var(--accent, var(--line)); border-width: 2px; } .kpi.lead b { font-size: 24px; }
 .kpi span { color: var(--muted); font-size: 12px; } .kpi b { font-size: 20px; font-variant-numeric: tabular-nums; } .kpi small { color: var(--muted); }
 .callout { background: var(--sel); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px; font-size: 14px; }
 .grid2 { display: grid; grid-template-columns: 1fr; gap: 0 24px; } @media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }

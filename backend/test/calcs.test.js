@@ -47,3 +47,17 @@ test('nameMatches ignores case and punctuation, rejects very short text', () => 
   assert.ok(!nameMatches('Acme Roads', 'AC'));
   assert.ok(!nameMatches('Acme Roads', 'Beta Infra'));
 });
+
+test('cash_in_bank: HDFC overdraft, Yes Bank current and share capital, total net of the overdraft', () => {
+  const bank = [
+    { account: 'HDFC_OD{0000}', account_id: '1', type: 'bank', balance: -300 },
+    { account: 'Yes Bank_Curr_Ac{0000}', account_id: '2', type: 'bank', balance: 500 },
+    { account: 'Some Share Capital Account', account_id: '3', type: 'bank', balance: 100 },
+    { account: 'Petty Cash', account_id: '4', type: 'cash', balance: 50 },
+  ];
+  const rows = calcs.cash_in_bank.fn(bank);
+  assert.deepEqual(rows.map((r) => [r.key, r.balance, r.found]), [['hdfc_od', -300, true], ['yes_current', 500, true], ['share_capital', 100, true], ['total', 300, true]]);
+  const partial = calcs.cash_in_bank.fn(bank.slice(1));
+  assert.equal(partial[0].found, false);
+  assert.equal(partial[3].found, false);
+});

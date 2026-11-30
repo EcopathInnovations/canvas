@@ -108,7 +108,7 @@ export const datasets = {
   },
   cash_out: {
     title: 'Bank, cash and card transactions',
-    description: 'Every transaction in each active bank, cash and card account from the Monday 7 weeks ago to today (India time), as recorded in Zoho Books.',
+    description: 'Every transaction in each active bank, cash and card account from the Monday 7 weeks ago or the 1st of the month 2 months ago, whichever is earlier, to today (India time), as recorded in Zoho Books.',
     fetch: async () => {
       const from = cashWindowStart(istToday());
       const { items: accounts } = await zohoList('/bankaccounts', 'bankaccounts', { filter_by: 'Status.Active' });

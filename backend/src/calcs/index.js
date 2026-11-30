@@ -32,6 +32,28 @@ export const calcs = {
       return [{ cash, od }];
     },
   },
+  // Overview headline, asked for by the founders on 2026-11-30: the three accounts the company
+  // runs on, matched by name. A missing account is still listed so it can't silently drop out.
+  cash_in_bank: {
+    title: 'Cash in the bank',
+    description: 'Balances of the HDFC overdraft account, the Yes Bank current account and the share capital account, as booked in Zoho Books. The overdraft shows as a negative balance when drawn; the total is net of it.',
+    inputs: ['bank'],
+    fn: (bank) => {
+      const wanted = [
+        { key: 'hdfc_od', label: 'HDFC overdraft', re: /hdfc.*\bod\b|hdfc_od/i },
+        { key: 'yes_current', label: 'Yes Bank current account', re: /yes\s*bank.*curr/i },
+        { key: 'share_capital', label: 'Share capital account', re: /share\s*capital/i },
+      ];
+      const rows = wanted.map((w) => {
+        const a = bank.find((r) => w.re.test(r.account || ''));
+        return a
+          ? { key: w.key, label: w.label, account: a.account, account_id: a.account_id, balance: Number(a.balance) || 0, found: true }
+          : { key: w.key, label: w.label, account: '', account_id: '', balance: 0, found: false };
+      });
+      const total = rows.reduce((s, r) => s + r.balance, 0);
+      return rows.concat([{ key: 'total', label: 'Total', account: '', account_id: '', balance: total, found: rows.every((r) => r.found) }]);
+    },
+  },
   kpi_burn: {
     title: 'Monthly net loss and months of cash',
     description: 'Average accrual net loss over the last three complete months, and net cash divided by it.',

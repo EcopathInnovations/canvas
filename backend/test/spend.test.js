@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcs } from '../src/calcs/index.js';
 import { classify } from '../src/calcs/spend.js';
-import { mondayOf, cashWindowStart, fyStart, istToday, addDays } from '../src/lib/dates.js';
+import { mondayOf, cashWindowStart, fyStart, istToday, addDays, monthStart, monthEnd } from '../src/lib/dates.js';
 
 // Made-up transactions only. 2026-01-07 is a Wednesday.
 const T = (o) => ({ txn_id: 'x', date: '2026-01-07', account_id: 'a1', account: 'Main Bank', type: 'expense', type_label: 'Expense', status: 'categorized', out: true, amount: 100, offset: 'Site Expenses', payee: '', description: '', ...o });
@@ -11,7 +11,10 @@ test('dates: weeks start Monday, FY starts April, IST is ahead of UTC', () => {
   assert.equal(mondayOf('2026-01-07'), '2026-01-05');
   assert.equal(mondayOf('2026-01-05'), '2026-01-05');
   assert.equal(mondayOf('2026-01-11'), '2026-01-05');
-  assert.equal(cashWindowStart('2026-01-07'), '2025-11-17');
+  assert.equal(cashWindowStart('2026-01-07'), '2025-11-01'); // 3 months reach further than 8 weeks
+  assert.equal(cashWindowStart('2026-01-31'), '2025-11-01');
+  assert.equal(monthStart('2026-01-07', -2), '2025-11-01');
+  assert.equal(monthEnd('2024-02-10'), '2024-02-29');
   assert.equal(fyStart('2026-03-31'), '2025-04-01');
   assert.equal(fyStart('2026-04-01'), '2026-04-01');
   assert.equal(istToday(new Date('2026-01-07T20:00:00Z')), '2026-01-08');
@@ -44,7 +47,7 @@ test('classify: vendor payments split into bills and advances', () => {
   assert.equal(classify(T({ type: 'vendor_payment', txn_id: 'p2' }), vpay).category, 'Vendor advances');
 });
 
-test('spend_periods: today, yesterday, Monday-to-today and same days last week', () => {
+test('spend_periods weekly: Monday to today, compared with the same days last week', () => {
   const txns = [
     T({ date: '2026-01-07', amount: 10 }),
     T({ date: '2026-01-06', amount: 20 }),
@@ -54,11 +57,28 @@ test('spend_periods: today, yesterday, Monday-to-today and same days last week',
     T({ date: '2026-01-07', amount: 999, type: 'transfer_fund' }),
   ];
   const rows = calcs.spend_periods.fn(txns, [], { today: '2026-01-07' });
-  const by = Object.fromEntries(rows.map((r) => [r.key, r]));
-  assert.equal(by.today.total, 10);
-  assert.equal(by.yesterday.total, 20);
-  assert.deepEqual([by.week.from, by.week.total, by.week.salary, by.week.non_salary], ['2026-01-05', 70, 40, 30]);
-  assert.deepEqual([by.last_week.from, by.last_week.to, by.last_week.total], ['2025-12-29', '2025-12-31', 160]);
+  assert.equal(rows.length, 8);
+  const [wk, last] = rows;
+  assert.deepEqual([wk.from, wk.to, wk.current, wk.total, wk.salary, wk.non_salary, wk.n], ['2026-01-05', '2026-01-07', true, 70, 40, 30, 3]);
+  assert.deepEqual([wk.prev_from, wk.prev_to, wk.prev_total], ['2025-12-29', '2025-12-31', 160]);
+  assert.deepEqual([last.from, last.to, last.current, last.total], ['2025-12-29', '2026-01-04', false, 240]);
+});
+
+test('spend_periods monthly: 1st to today vs same days last month; full months otherwise', () => {
+  const txns = [
+    T({ date: '2026-03-30', amount: 1 }),
+    T({ date: '2026-03-31', amount: 2 }),
+    T({ date: '2026-02-28', amount: 4 }),
+    T({ date: '2026-02-01', amount: 8 }),
+    T({ date: '2026-01-31', amount: 16 }),
+  ];
+  const rows = calcs.spend_periods.fn(txns, [], { today: '2026-03-31', view: 'monthly' });
+  assert.equal(rows.length, 3);
+  const [mar, feb, jan] = rows;
+  assert.deepEqual([mar.from, mar.to, mar.current, mar.total], ['2026-03-01', '2026-03-31', true, 3]);
+  assert.deepEqual([mar.prev_from, mar.prev_to, mar.prev_total], ['2026-02-01', '2026-02-28', 12]); // cut at Feb's end
+  assert.deepEqual([feb.to, feb.current, feb.total, feb.prev_total], ['2026-02-28', false, 12, 16]);
+  assert.equal(jan.total, 16);
 });
 
 test('spend_by_cat: leaves out salaries, buckets by day or by Monday week', () => {
