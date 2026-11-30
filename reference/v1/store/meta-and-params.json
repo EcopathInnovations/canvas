@@ -1,0 +1,21 @@
+{
+  "meta": {"title": "ECOPATH Founders' Dashboard", "lang": "en-IN"},
+  "params_defaults": {
+    "client": "",
+    "vendor": "",
+    "doc": "",
+    "exp_cat": "",
+    "exp_client": "",
+    "inv_id": "3971149000000958010",
+    "po_id": "3971149000001002058",
+    "so_id": "3971149000000403011"
+  },
+  "params_meaning": {
+    "client": "Zoho customer id picked on the Clients tab (opens the client drill-down)",
+    "vendor": "Zoho vendor id picked on the Purchases tab (opens the vendor drill-down)",
+    "doc": "Which document panel is open: 'po', 'so', 'inv' or empty",
+    "exp_cat": "Expense category filter",
+    "exp_client": "Expense client filter",
+    "inv_id / po_id / so_id": "Zoho id of the invoice / PO / sales order whose line items are shown"
+  }
+}
