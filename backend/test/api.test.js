@@ -9,7 +9,7 @@ test('API answers health and refuses data without Zoho config', async () => {
   try {
     assert.equal((await fetch(base + '/health')).status, 200);
     const sources = await (await fetch(base + '/sources')).json();
-    assert.equal(sources.filter((s) => s.kind === 'dataset').length, 19);
+    assert.equal(sources.filter((s) => s.kind === 'dataset').length, 20);
     assert.equal((await fetch(base + '/data/kpi_pl')).status, 503);
   } finally {
     server.close();
