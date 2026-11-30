@@ -1,0 +1,55 @@
+# Every push to main: run the backend tests, then rebuild and redeploy to Cloud Run.
+# Signs in to Google Cloud with Workload Identity Federation (no stored keys);
+# set up once with deploy/github-actions-setup.sh. Zoho secrets stay in Secret Manager.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PROJECT: canvas-516310
+  REGION: asia-south1
+  SERVICE: ecopath-dashboard
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/542531982508/locations/global/workloadIdentityPools/github/providers/github
+          service_account: ecopath-dashboard-deployer@canvas-516310.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          install_components: beta
+
+      - name: Build and deploy
+        run: |
+          gcloud beta run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --source . \
+            --service-account "$SERVICE@$PROJECT.iam.gserviceaccount.com" \
+            --build-service-account "projects/$PROJECT/serviceAccounts/$SERVICE-build@$PROJECT.iam.gserviceaccount.com" \
+            --no-allow-unauthenticated --iap \
+            --min-instances 0 --max-instances 1 --memory 512Mi \
+            --set-env-vars "ZOHO_ORG_ID=60076310109,CACHE_TTL=300" \
+            --set-secrets "ZOHO_CLIENT_ID=zoho-client-id:latest,ZOHO_CLIENT_SECRET=zoho-client-secret:latest,ZOHO_REFRESH_TOKEN=zoho-refresh-token:latest" \
+            --quiet
+          gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)'
