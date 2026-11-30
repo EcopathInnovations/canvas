@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useData, rowsOf } from '../lib/api.js';
 import { inr, full, date } from '../lib/format.js';
-import { Table, Source, Callout } from '../components/ui.jsx';
+import { Kpi, Table, Source, Callout } from '../components/ui.jsx';
 import { monthName } from '../lib/periods.js';
 
 const mon = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -11,7 +12,11 @@ const tone = (r, v) => (r.kind === 'net' ? (v < 0 ? 'bad' : 'ok') : '');
 
 // Cash in and cash out by month, from bank, cash and card transactions (monthly_report calc).
 export default function MonthlyReport() {
+  const nav = useNavigate();
   const d = useData('monthly_report');
+  const ledger = useData('kpi_ledger');
+  const topAr = useData('top_receivables');
+  const topAp = useData('top_payables');
   const detail = useData('cashflow_detail');
   const rows = rowsOf(d);
   const months = rows[0]?.months.map((m) => m.month) || [];
@@ -35,7 +40,7 @@ export default function MonthlyReport() {
 
   const cols = [{ label: 'Line', v: label, pad: (r) => `${r.kind === 'line' ? 30 : 10}px`, cls: (r) => (r.kind === 'line' ? 'muted' : '') }]
     .concat(months.map((m, i) => ({ label: mon(m), n: 1, v: (r) => signed(r, r.months[i].amount), cls: (r) => tone(r, r.months[i].amount) })))
-    .concat([{ label: '12 months', n: 1, v: (r) => signed(r, r.total), cls: (r) => tone(r, r.total) }]);
+    .concat([{ label: 'Total', n: 1, v: (r) => signed(r, r.total), cls: (r) => tone(r, r.total) }]);
 
   const card = (title, key, sub) => {
     const v = at(key);
@@ -67,7 +72,7 @@ export default function MonthlyReport() {
         {card('Net cash from operations', 'net_operating', 'Money in less paid out')}
       </section>
 
-      <h3>Last 12 months</h3>
+      <h3>By month, since June 2026</h3>
       <Table
         d={d}
         prep={(rs) => rs.filter((r) => r.kind !== 'line' || open.has(r.group)).map((r) => ({ ...r, depth: r.kind === 'line' ? 1 : 0 }))}
@@ -80,7 +85,7 @@ export default function MonthlyReport() {
         Cash basis: money actually received into and paid out of ECOPATH's bank, cash and card accounts, by the date
         recorded in Zoho Books. "Received from clients" is payments collected, not amounts invoiced. Paid out follows the
         same definitions as the Overview: salaries are fixed monthly salaries, and reimbursements, allowances and EMIs
-        are expenses. Transfers between ECOPATH's own accounts and opening-balance entries are left out; capital, loans
+        are expenses. Months start at June 2026, when Eco Path Innovation Pvt Ltd took over from the LLP. Transfers between ECOPATH's own accounts and opening-balance entries are left out; capital, loans
         and refunds to clients are shown at the bottom, apart from operations. Most bank accounts have no bank feed and
         payments are often entered late, so recent months can change. Click a line to see its transactions for the month
         picked above; click a group to open its breakdown.
@@ -106,6 +111,34 @@ export default function MonthlyReport() {
           <Source d={detail} />
         </>
       )}
+
+      <h3>Still to come in and still to pay, as of today</h3>
+      <section className="kpis">
+        <Kpi label="Trade receivables: clients owe ECOPATH" d={ledger} field="ar" fmt={inr} sub={(r) => `${r.ar_n} clients · invoiced, not yet received`} />
+        <Kpi label="Trade payables: ECOPATH owes vendors" d={ledger} field="ap" fmt={inr} sub={(r) => `${r.ap_n} vendors · billed, not yet paid`} />
+      </section>
+      <Callout>
+        These are not in the money-in and paid-out lines above. An invoice counts as money in only when the client's
+        payment reaches an ECOPATH account; a vendor bill counts as paid out only when it is paid. Until then they sit
+        here, from the client and vendor ledgers in Zoho Books.
+      </Callout>
+      <Source d={ledger} />
+      <div className="grid2">
+        <div>
+          <h3>Largest receivables</h3>
+          <Table d={topAr} rowKey={(r) => r.id} onRow={(r) => nav(`/clients/${r.id}`)} cols={[
+            { label: 'Client', v: (r) => r.name },
+            { label: 'Owes', v: (r) => full(r.receivable), n: 1 },
+          ]} />
+        </div>
+        <div>
+          <h3>Largest payables</h3>
+          <Table d={topAp} rowKey={(r) => r.id} onRow={(r) => nav(`/vendors/${r.id}`)} cols={[
+            { label: 'Vendor', v: (r) => r.name },
+            { label: 'Owed', v: (r) => full(r.payable), n: 1 },
+          ]} />
+        </div>
+      </div>
     </>
   );
 }

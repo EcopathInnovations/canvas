@@ -8,7 +8,7 @@
 //   refunds to clients are shown apart, as they are neither revenue nor spending. Opening
 //   balance entries are left out.
 import { classify, isPayrollAccount } from './spend.js';
-import { istToday, monthStart, REPORT_MONTHS } from '../lib/dates.js';
+import { istToday, monthStart, REPORT_MONTHS, COMPANY_START } from '../lib/dates.js';
 
 // Money in, by Zoho transaction type.
 const IN_TYPES = {
@@ -82,7 +82,9 @@ export const GROUPS = [
 ];
 
 const todayOf = (p) => (p && /^\d{4}-\d{2}-\d{2}$/.test(p.today || '') ? p.today : istToday());
-const monthsOf = (today) => Array.from({ length: REPORT_MONTHS }, (_, i) => monthStart(today, i - (REPORT_MONTHS - 1)));
+// Last 12 months, oldest first, from the month the company started.
+const monthsOf = (today) =>
+  Array.from({ length: REPORT_MONTHS }, (_, i) => monthStart(today, i - (REPORT_MONTHS - 1))).filter((m) => m >= monthStart(COMPANY_START));
 
 export const cashflowCalcs = {
   cashflow_detail: {
@@ -93,7 +95,7 @@ export const cashflowCalcs = {
   },
   monthly_report: {
     title: 'Monthly Report: cash in and out',
-    description: 'Cash received and paid by calendar month, last 12 months, India time, from bank, cash and card accounts in Zoho Books. Money in from clients is payments received, not invoiced. Money out follows the agreed spending definitions. Transfers between ECOPATH accounts are left out; capital, loans and refunds are shown apart.',
+    description: 'Cash received and paid by calendar month, last 12 months (from June 2026, when the company started), India time, from bank, cash and card accounts in Zoho Books. Money in from clients is payments received, not invoiced. Money out follows the agreed spending definitions. Transfers between ECOPATH accounts are left out; capital, loans and refunds are shown apart.',
     inputs: ['cash_12m', 'vpayments'],
     params: ['today'],
     // One row per line: group header, its lines, subtotals and nets. Amounts are positive;

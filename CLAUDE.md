@@ -46,6 +46,8 @@ Zoho Books does not track stock; inventory must come from Powerplay.
 - Petty cash and cash transfers are recorded in Zoho Books / Zoho Expense, not WhatsApp.
 - Founders-only scope for now; client is the primary drill-down.
 - Overview spending (KAN-4, agreed 2026-11-30): "expenses" means **cash paid out** of bank, cash and card accounts (vendor advances count when paid), not costs booked. Transfers between ECOPATH accounts, loans and refunds are not spending. Money into the Zoho Payroll clearing account is salary. **Salaries** are fixed monthly salaries only, founders included; reimbursements, allowances and EMIs are expenses. Weeks run Monday to Sunday, India time. Code: `backend/src/calcs/spend.js`.
+- Monthly Report (agreed 2026-11-30) is **cash basis**: revenue is only money from clients that has reached an ECOPATH account. Invoiced but unpaid is **trade receivables**; billed by vendors but unpaid is **trade payables** (to be paid, not an expense). Both are shown apart from the monthly lines. Code: `backend/src/calcs/cashflow.js`.
+- Eco Path Innovation Pvt Ltd started on 10 June 2026, taking over from the LLP. Nothing before then belongs in this org's figures; the Monthly Report starts at June 2026.
 - Projects stay the axis for the project summary even though tagging is sparse; an "untagged" row keeps totals honest.
 
 ## Known data-quality problems
