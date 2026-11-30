@@ -15,7 +15,7 @@ Internal dashboard for **ECOPATH** (Eco Path Innovation Pvt Ltd, Bengaluru), a r
 ```
 package.json            npm workspaces; npm run dev | test | build | start
 backend/src/config.js   env settings (backend/.env, see .env.example)
-backend/src/zoho/       auth.js (refresh token → access token), client.js (GET + paging), datasets.js (the 19 queries)
+backend/src/zoho/       auth.js (refresh token → access token), client.js (GET + paging), datasets.js (the 19 v1 queries + cash_out)
 backend/src/loaders/    Zoho answer → flat rows (the data model)
 backend/src/calcs/      business definitions (KPIs, summaries, statements)
 backend/src/cache.js    in-memory TTL cache (to be replaced by a Postgres sync)
@@ -45,6 +45,8 @@ Zoho Books does not track stock; inventory must come from Powerplay.
 
 - Petty cash and cash transfers are recorded in Zoho Books / Zoho Expense, not WhatsApp.
 - Founders-only scope for now; client is the primary drill-down.
+- Overview spending (KAN-4, agreed 2026-11-30): "expenses" means **cash paid out** of bank, cash and card accounts (vendor advances count when paid), not costs booked. Transfers between ECOPATH accounts, loans and refunds are not spending. Money into the Zoho Payroll clearing account is salary. **Salaries** are fixed monthly salaries only, founders included; reimbursements, allowances and EMIs are expenses. Weeks run Monday to Sunday, India time. Code: `backend/src/calcs/spend.js`.
+- Projects stay the axis for the project summary even though tagging is sparse; an "untagged" row keeps totals honest.
 
 ## Known data-quality problems
 
@@ -71,7 +73,8 @@ Project tagging in Zoho is sparse, some direct costs are booked as operating exp
 ## Open questions to verify with live data
 
 1. Order of `pnl_monthly` columns. The loader now sorts by `from_date`, so burn and the chart no longer depend on it, but confirm.
-2. Project profitability REST path and node keys.
+2. Project profitability REST path (node keys and column layout were verified on 2026-11-30).
+3. Whether `/banktransactions` honours any date filter (it ignored `date_start`/`date_end` when tested), and the transaction types used for card payments.
 
 ## Rules for working here
 

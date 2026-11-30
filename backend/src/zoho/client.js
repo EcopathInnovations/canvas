@@ -36,3 +36,21 @@ export async function zohoList(path, key, query = {}) {
   }
   return { items, truncated: Boolean(body.page_context?.has_more_page) };
 }
+
+// Pages through a list sorted newest first and stops once `done(items)` says the last page
+// went far enough back (or after hardMax pages, flagging truncated). Used where Zoho ignores
+// date filters, such as /banktransactions.
+export async function zohoListUntil(path, key, query, done, hardMax = 30) {
+  const { perPage } = config.zoho;
+  let page = 0;
+  let items = [];
+  let body;
+  do {
+    page += 1;
+    body = await zohoGet(path, { per_page: perPage, ...query, page });
+    const got = body[key] || [];
+    items = items.concat(got);
+    if (!got.length || done(got)) return { items, truncated: false };
+  } while (body.page_context?.has_more_page && page < hardMax);
+  return { items, truncated: Boolean(body.page_context?.has_more_page) };
+}

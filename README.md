@@ -46,7 +46,7 @@ Allow another person: `gcloud iap web add-iam-policy-binding --resource-type clo
 
 | Path | Contents |
 |---|---|
-| `backend/` | Express API: Zoho client, the 19 data sources, loaders, business calcs |
+| `backend/` | Express API: Zoho client, the 20 data sources, loaders, business calcs |
 | `frontend/` | Vite + React app, one page per tab, PWA files |
 | `docs/porting-guide.md` | How v1 worked, data model, business definitions |
 | `reference/v1/` | The v1 artifact export, unchanged, for reference |

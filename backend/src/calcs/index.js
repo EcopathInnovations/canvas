@@ -1,6 +1,8 @@
 // Business definitions, ported unchanged from reference/v1/files/calcs.js.
 // These were agreed with the founders: do not change what a number means without saying so.
 import { nameMatches } from './match.js';
+import { spendCalcs } from './spend.js';
+import { istToday, fyStart } from '../lib/dates.js';
 
 const lc = (s) => String(s || '').toLowerCase();
 const top = (pnl, k) => {
@@ -173,6 +175,34 @@ export const calcs = {
       return rows;
     },
   },
+  project_summary: {
+    title: 'Project summary',
+    description: 'Per Zoho project: contract value; invoices raised to the client this financial year (drafts and void left out) and what is still unpaid on all its invoices; costs booked to the project this financial year (vendor bills, expenses and journals tagged to it). A last row holds everything not tagged to a project, so the columns add up to the company totals.',
+    inputs: ['projects', 'invoices_all', 'pnl_ytd'],
+    params: ['today'],
+    fn: (projects, invoices, pnl, p = {}) => {
+      const fy = fyStart(/^\d{4}-\d{2}-\d{2}$/.test(p.today || '') ? p.today : istToday());
+      const rows = projects.map((x) => ({
+        project_id: x.project_id, project: x.project, customer_id: x.customer_id, customer: x.customer, status: x.status,
+        contract_value: x.contract_value, invoiced: 0, receivable: 0, costs: x.cogs + x.expense, income: x.income, tagged: true,
+      }));
+      const byName = new Map(rows.map((r) => [lc(r.project), r]));
+      const untagged = { project_id: '', project: 'Not tagged to a project', customer: '', status: '', contract_value: 0, invoiced: 0, receivable: 0, costs: 0, income: 0, tagged: false };
+      invoices.filter((i) => !['void', 'draft'].includes(i.status)).forEach((i) => {
+        const r = byName.get(lc(i.project)) || untagged;
+        if (String(i.date) >= fy) r.invoiced += i.total;
+        r.receivable += i.balance;
+      });
+      const totalCosts = top(pnl, 'cost_of_goods_sold') + top(pnl, 'operating_expense') + top(pnl, 'non_operating_expense');
+      untagged.costs = totalCosts - rows.reduce((s, r) => s + r.costs, 0);
+      untagged.income = top(pnl, 'operating_income') - rows.reduce((s, r) => s + r.income, 0);
+      return rows
+        .filter((r) => r.invoiced || r.receivable || r.costs || r.income || lc(r.status) === 'active')
+        .sort((a, b) => b.invoiced + b.costs - (a.invoiced + a.costs) || b.contract_value - a.contract_value)
+        .concat([untagged]);
+    },
+  },
+  ...spendCalcs,
   exp_by_cat: {
     title: 'Expenses by category',
     description: 'Total of all expenses per expense account.',

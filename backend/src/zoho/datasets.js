@@ -1,7 +1,9 @@
-// The 19 Zoho Books queries behind v1 (reference/v1/store/datasets.json), as REST calls.
+// The 19 Zoho Books queries behind v1 (reference/v1/store/datasets.json), as REST calls,
+// plus cash_out (bank, cash and card transactions) for the Overview spending view.
 // Each fetch returns { rows, truncated }. Titles/descriptions are shown in the UI as the
 // source of every number.
-import { zohoGet, zohoList } from './client.js';
+import { zohoGet, zohoList, zohoListUntil } from './client.js';
+import { istToday, cashWindowStart } from '../lib/dates.js';
 import * as L from '../loaders/index.js';
 
 const PNL = { is_new_flow: 'true', is_response_new_flow: 'true', response_option: '1', show_rows: 'non_zero', usestate: 'false' };
@@ -104,14 +106,37 @@ export const datasets = {
     description: 'Every expense with category, client and paid-through account.',
     fetch: list('/expenses', 'expenses', L.expense),
   },
+  cash_out: {
+    title: 'Bank, cash and card transactions',
+    description: 'Every transaction in each active bank, cash and card account from the Monday 7 weeks ago to today (India time), as recorded in Zoho Books.',
+    fetch: async () => {
+      const from = cashWindowStart(istToday());
+      const { items: accounts } = await zohoList('/bankaccounts', 'bankaccounts', { filter_by: 'Status.Active' });
+      let rows = [];
+      let truncated = false;
+      // Zoho ignores date filters on this list, so read each account newest first and stop
+      // once a page reaches back past the window.
+      for (const a of accounts) {
+        const r = await zohoListUntil(
+          '/banktransactions',
+          'banktransactions',
+          { account_id: String(a.account_id), filter_by: 'Status.All', sort_column: 'date' },
+          (page) => String(page[page.length - 1].date) < from,
+        );
+        truncated = truncated || r.truncated;
+        rows = rows.concat(r.items.map(L.bankTxn).filter((t) => String(t.date) >= from));
+      }
+      return { rows, truncated };
+    },
+  },
   projects: {
     title: 'Projects & project profitability',
     description: 'Zoho projects with their value, plus income and costs tagged to each this financial year.',
     fetch: async () => {
       const { items, truncated } = await zohoList('/projects', 'projects', { filter_by: 'Status.All' });
       if (!items.length) return { rows: [], truncated };
-      // TODO(verify): REST path of the Project Profitability Summary report. v1 called it
-      // through the MCP tool ZohoBooks_get_project_profitability_summary_report.
+      // TODO(verify): REST path. The report itself and its node keys (income,
+      // cost_of_goods_sold, expense, profit; column 0 = all tagged projects) are verified.
       const report = await zohoGet('/reports/projectprofitabilitysummary', {
         ...PNL,
         filter_by: 'TransactionDate.YearToDate',

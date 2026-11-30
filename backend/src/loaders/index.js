@@ -57,6 +57,7 @@ export function pnlMonthly(body) {
 }
 
 export const bank = (x) => ({
+  account_id: str(x.account_id),
   account: x.account_name,
   type: x.account_type,
   bank: x.bank_name || '',
@@ -173,6 +174,23 @@ export const expense = (x) => ({
   status: x.status || '',
 });
 
+// One bank, cash or card account transaction. `out` is true when money left the account
+// (Zoho marks those 'credit' from the account's side).
+export const bankTxn = (x) => ({
+  txn_id: String(x.transaction_id),
+  date: x.date,
+  account_id: str(x.account_id),
+  account: x.account_name || '',
+  type: x.transaction_type || '',
+  type_label: x.transaction_type_formatted || x.transaction_type || '',
+  status: x.status || '',
+  out: x.debit_or_credit === 'credit',
+  amount: num(x.amount),
+  offset: x.offset_account_name || '',
+  payee: x.payee || '',
+  description: x.description || '',
+});
+
 // Document detail: one row per line item with the header repeated (line 0 if none).
 const detail = (key, head, line) => (body) => {
   const d = body[key];
@@ -237,8 +255,8 @@ export const invDetail = detail(
 
 // Projects list + project profitability report. Column 0 of the report is the total;
 // project columns follow in page_context.compare_entities[0].values order.
-// NOTE: the node keys (income, cost_of_goods_sold, expense, profit) come from v1 and are
-// not yet verified against a real response.
+// Node keys (income, cost_of_goods_sold, expense, profit) and the column layout were checked
+// against a live response on 2026-11-30: column 0 is all tagged projects, whatever is selected.
 export function projects(list, report) {
   const root = report?.project_profitability_summary || {};
   const ce = report?.page_context?.compare_entities?.[0];
