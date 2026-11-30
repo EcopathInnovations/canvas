@@ -140,7 +140,7 @@ function OngoingProjects() {
       </section>
       <Callout>
         Projects billed at least once since {since ? date(since) : 'four months ago'}, up to five, largest by billing in that
-        time. Projects fully billed and fully paid are left out{rows[0]?.left_out ? ` (now: ${rows[0].left_out})` : ''}. Billed and overdue cover all the project's invoices; drafts and void are left out, and bills not yet sent are
+        time. Projects fully billed and fully paid are left out, counting advances not yet set against bills and up to 2% short for TDS{rows[0]?.left_out ? ` (now: ${rows[0].left_out})` : ''}. Billed and overdue cover all the project's invoices; drafts and void are left out, and bills not yet sent are
         not overdue. Received is every payment from the client, advances included, when the client has only this project. "Done" is the
         share of project value billed so far: site progress needs Powerplay, which is not connected yet. Click a project
         for the client's invoices, payments and statement.

@@ -49,14 +49,15 @@ test('ongoing_projects: leaves out work that is fully billed and fully paid', ()
     I({ customer_id: 'c5', customer: 'Done Client', total: 90 }), // no project, paid, nothing open
     I({ customer_id: 'c6', customer: 'PO Client', total: 50 }), // paid, but its sales order is not fully invoiced
     I({ customer_id: 'c7', customer: 'Owing Client', total: 40, balance: 10, due_date: '2026-12-30' }), // still to collect
+    I({ customer_id: 'c8', customer: 'Advance Client', total: 1000, balance: 1000, status: 'pending_approval' }), // paid 985 ahead, 1.5% TDS
   ];
   const sorders = [
     { customer_id: 'c6', status: 'open', total: 200, invoiced: 50 },
     { customer_id: 'c5', status: 'closed', total: 90, invoiced: 90 },
     { customer_id: 'c5', status: 'draft', total: 500, invoiced: 0 }, // drafts don't count
   ];
-  const rows = calcs.ongoing_projects.fn(projects, invoices, [], [], sorders, { today: '2026-12-01' });
+  const rows = calcs.ongoing_projects.fn(projects, invoices, [{ customer_id: 'c8', amount: 985 }], [{ id: 'c8', credits: 985 }], sorders, { today: '2026-12-01' });
   assert.deepEqual(rows.map((r) => r.project), ['PO Client', 'Owing Client']);
   assert.equal(rows[0].to_invoice, 150);
-  assert.equal(rows[0].left_out, 'Road A, Done Client');
+  assert.equal(rows[0].left_out, 'Road A, Done Client, Advance Client');
 });

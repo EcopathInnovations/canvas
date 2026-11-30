@@ -7,7 +7,9 @@
 //   3. the client itself, shown as "no project in Zoho" with no project value.
 // - Completed and fully paid projects are left out (agreed 2026-12-01): nothing left to bill
 //   (billed up to the project value, and no open sales order / PO for the client still to
-//   invoice) and nothing left to collect (no unpaid invoice).
+//   invoice) and nothing left to collect. "Left to collect" is the unpaid invoice balance less
+//   any advance the client paid that Zoho has not set against a bill yet (whole-client units
+//   only), and a remainder up to 2% of billing is treated as TDS the client deducted.
 // - "Done" is billed as a share of project value. Work progress needs Powerplay, which is not
 //   connected yet, so this is a billing measure, not a site measure.
 // - Received: when the project is its client's only one (or the client has none), every payment
@@ -32,6 +34,7 @@ export const monthsBefore = (s, n) => {
 
 export const RECENT_MONTHS = 4;
 export const TOP_PROJECTS = 5;
+export const TDS_SLACK = 0.02;
 
 export const projectCalcs = {
   ongoing_projects: {
@@ -88,7 +91,8 @@ export const projectCalcs = {
         const left = o.total - o.invoiced;
         if (left > 0) toInvoice.set(o.customer_id, (toInvoice.get(o.customer_id) || 0) + left);
       }
-      const finished = (u) => !(u.value && u.value > u.billed) && !toInvoice.get(u.customer_id) && u.unpaid <= 0;
+      const toCollect = (u) => u.unpaid - (u.received_from === 'payments' ? u.client_credit : 0);
+      const finished = (u) => !(u.value && u.value > u.billed) && !toInvoice.get(u.customer_id) && toCollect(u) <= u.billed * TDS_SLACK;
       const recent = [...units.values()].filter((u) => u.recent > 0);
       const left_out = recent.filter(finished).map((u) => u.project);
       return recent
