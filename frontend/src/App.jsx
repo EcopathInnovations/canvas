@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
 import Overview from './pages/Overview.jsx';
+import Summary from './pages/Summary.jsx';
 import Clients from './pages/Clients.jsx';
 import ClientDetail from './pages/ClientDetail.jsx';
 import Orders from './pages/Orders.jsx';
@@ -12,6 +13,7 @@ import DocDetail from './pages/DocDetail.jsx';
 
 const tabs = [
   ['/', 'Overview'],
+  ['/summary', 'Summary'],
   ['/clients', 'Clients & projects'],
   ['/orders', 'Orders & invoices'],
   ['/purchases', 'Purchases & vendors'],
@@ -34,6 +36,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Overview />} />
+          <Route path="/summary" element={<Summary />} />
           <Route path="/clients" element={<Clients />} />
           <Route path="/clients/:id" element={<ClientDetail />} />
           <Route path="/orders" element={<Orders />} />
