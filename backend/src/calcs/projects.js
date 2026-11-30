@@ -5,6 +5,9 @@
 //   1. the Zoho project it is tagged to, else
 //   2. its client's project when the client has exactly one project in Zoho, else
 //   3. the client itself, shown as "no project in Zoho" with no project value.
+// - Completed and fully paid projects are left out (agreed 2026-12-01): nothing left to bill
+//   (billed up to the project value, and no open sales order / PO for the client still to
+//   invoice) and nothing left to collect (no unpaid invoice).
 // - "Done" is billed as a share of project value. Work progress needs Powerplay, which is not
 //   connected yet, so this is a billing measure, not a site measure.
 // - Received: when the project is its client's only one (or the client has none), every payment
@@ -33,15 +36,15 @@ export const TOP_PROJECTS = 5;
 export const projectCalcs = {
   ongoing_projects: {
     title: 'Ongoing major projects',
-    description: `Projects billed in the last ${RECENT_MONTHS} months, top ${TOP_PROJECTS} by billing in that time. Value is the project value in Zoho; billed and overdue are from all its invoices (drafts and void left out); received is every payment from the client when it has only this project. Untagged invoices count toward the client's project when the client has only one. Done is billed as a share of value, not site progress.`,
-    inputs: ['projects', 'invoices_all', 'cpayments', 'customers'],
+    description: `Projects billed in the last ${RECENT_MONTHS} months, top ${TOP_PROJECTS} by billing in that time, leaving out any that are fully billed (to the project value and any open sales order) and fully paid. Value is the project value in Zoho; billed and overdue are from all its invoices (drafts and void left out); received is every payment from the client when it has only this project. Untagged invoices count toward the client's project when the client has only one. Done is billed as a share of value, not site progress.`,
+    inputs: ['projects', 'invoices_all', 'cpayments', 'customers', 'sorders'],
     params: ['today'],
-    fn: (projects, invoices, payments, customers, p) => {
+    fn: (projects, invoices, payments, customers, sorders, p) => {
       const today = todayOf(p);
       const since = monthsBefore(today, RECENT_MONTHS);
       const units = new Map();
       const unit = (key, o) => {
-        if (!units.has(key)) units.set(key, { key, ...o, billed: 0, received: 0, overdue: 0, overdue_n: 0, recent: 0, invoices: 0, untagged_n: 0, last_invoice: '' });
+        if (!units.has(key)) units.set(key, { key, ...o, billed: 0, received: 0, unpaid: 0, overdue: 0, overdue_n: 0, recent: 0, invoices: 0, untagged_n: 0, last_invoice: '' });
         return units.get(key);
       };
       const byName = new Map(projects.map((x) => [lc(x.project), x]));
@@ -60,6 +63,7 @@ export const projectCalcs = {
         if (!tagged && only) u.untagged_n += 1; // counted to the project through its client
         u.billed += i.total;
         u.received += i.total - i.balance;
+        u.unpaid += i.balance;
         u.invoices += 1;
         if (String(i.date) >= since) u.recent += i.total;
         if (String(i.date) > u.last_invoice) u.last_invoice = String(i.date);
@@ -78,11 +82,20 @@ export const projectCalcs = {
         u.received_from = whole ? 'payments' : 'invoices';
         u.client_credit = credit.get(u.customer_id) || 0;
       }
-      return [...units.values()]
-        .filter((u) => u.recent > 0)
+      // Sales orders (the client's PO) still to invoice, per client.
+      const toInvoice = new Map();
+      for (const o of sorders.filter((o) => !['void', 'draft', 'closed'].includes(lc(o.status)))) {
+        const left = o.total - o.invoiced;
+        if (left > 0) toInvoice.set(o.customer_id, (toInvoice.get(o.customer_id) || 0) + left);
+      }
+      const finished = (u) => !(u.value && u.value > u.billed) && !toInvoice.get(u.customer_id) && u.unpaid <= 0;
+      const recent = [...units.values()].filter((u) => u.recent > 0);
+      const left_out = recent.filter(finished).map((u) => u.project);
+      return recent
+        .filter((u) => !finished(u))
         .sort((a, b) => b.recent - a.recent)
         .slice(0, TOP_PROJECTS)
-        .map((u) => ({ ...u, done: u.value ? u.billed / u.value : null, since }));
+        .map((u) => ({ ...u, done: u.value ? u.billed / u.value : null, since, to_invoice: toInvoice.get(u.customer_id) || 0, left_out: left_out.join(', ') }));
     },
   },
 };
