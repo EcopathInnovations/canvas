@@ -26,7 +26,13 @@ export default function App() {
   return (
     <>
       <header>
-        <h1>ECOPATH</h1>
+        <div className="brand">
+          <img src="/logo.png" alt="" width="38" height="38" />
+          <div>
+            <h1>ECOPATH</h1>
+            <small>Founders' dashboard</small>
+          </div>
+        </div>
         <nav>
           {tabs.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>

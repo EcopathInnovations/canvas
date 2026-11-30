@@ -15,8 +15,8 @@ function CashInBank() {
   return (
     <>
       <h2>Cash in the bank and in hand</h2>
-      <section className="kpis">
-        {(rows.length ? rows : [{ key: 'total', label: 'Total' }]).map((r) => (
+      <section className="kpis hero">
+        {(rows.length ? [rows[rows.length - 1], ...rows.slice(0, -1)] : [{ key: 'total', label: 'Total' }]).map((r) => (
           <div className={`kpi${r.key === 'total' ? ' lead' : ''}`} key={r.key} title={tip}>
             <span>{r.label}</span>
             <b className={r.balance < 0 ? 'bad' : ''}>{d.status === 'loading' ? '…' : d.status === 'error' ? '—' : r.key !== 'total' && !r.found ? 'Not found' : inr(r.balance)}</b>
@@ -71,7 +71,7 @@ function CashPaid() {
           {rows.map((x, i) => <option key={x.key} value={x.key}>{periodOption(x, i, monthly)}</option>)}
         </select>
       </div>
-      <section className="kpis">
+      <section className="kpis row4">
         <Card {...card} lead>
           <span>Total paid{r?.current ? `, ${short(r.from)} to today` : ''}</span>
           <b>{val(r?.total)}</b>

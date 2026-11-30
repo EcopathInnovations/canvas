@@ -61,6 +61,7 @@ Project tagging in Zoho is sparse, some direct costs are booked as operating exp
 - Financial year starts 1 April. P&L is accrual basis, as booked.
 - Draft and void documents are never counted as invoiced/ordered.
 - Every number on screen shows its source and "as of" time (`<Source>` component).
+- Look follows the ECOPATH investor deck (Nov 2026): dark green-black ground, ECOPATH green `#3cb54a`, DM Sans, tracked uppercase labels. Tokens are at the top of `frontend/src/styles.css`; the logo in `frontend/public/logo.png` is cropped from the deck until an original file is supplied.
 
 ## Zoho Books API notes
 
