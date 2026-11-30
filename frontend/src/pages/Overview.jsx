@@ -106,6 +106,50 @@ function CashPaid() {
   );
 }
 
+// Top 5 ongoing projects by billing in the last 4 months (ongoing_projects calc). Highlights only;
+// a card opens the client's page for the detail.
+function OngoingProjects() {
+  const nav = useNavigate();
+  const d = useData('ongoing_projects');
+  const rows = rowsOf(d);
+  const tip = d.status === 'ok' ? `${d.data.title}: ${d.data.description}` : '';
+  const since = rows[0]?.since;
+  return (
+    <>
+      <h2>Ongoing major projects</h2>
+      {d.status === 'loading' && <p className="muted">Loading from Zoho Books…</p>}
+      {d.status === 'error' && <p className="bad">Could not load: {d.error}</p>}
+      {d.status === 'ok' && !rows.length && <p className="muted">No project has been billed in the last 4 months.</p>}
+      <section className="projs">
+        {rows.map((r) => (
+          <button type="button" key={r.key} className="proj" title={tip} aria-label={`${r.project}: open ${r.customer}`} onClick={() => nav(`/clients/${r.customer_id}`)}>
+            <span className="proj-name">{r.project}</span>
+            <small>{r.has_project ? r.customer : 'No project set up in Zoho for this client'}</small>
+            <dl>
+              <dt>Project value</dt><dd>{r.value ? inr(r.value) : '—'}</dd>
+              <dt>Billed</dt><dd>{inr(r.billed)}</dd>
+              <dt>Received</dt><dd>{inr(r.received)}</dd>
+              <dt>Done (billed)</dt><dd>{r.done == null ? '—' : pct(r.done)}</dd>
+              <dt>Overdue</dt><dd className={r.overdue > 0 ? 'bad' : 'ok'}>{r.overdue > 0 ? `${inr(r.overdue)} · ${r.overdue_n} ${r.overdue_n === 1 ? 'bill' : 'bills'}` : 'None'}</dd>
+            </dl>
+            {r.done != null && <div className="bar"><i style={{ width: `${Math.min(100, Math.round(r.done * 100))}%` }} /></div>}
+            {r.client_credit > 0 && <small>{inr(r.client_credit)} paid in advance by the client, not yet set against bills in Zoho</small>}
+            {r.untagged_n > 0 && <small>{r.untagged_n} of {r.invoices} invoices not tagged to the project in Zoho; counted here by client</small>}
+          </button>
+        ))}
+      </section>
+      <Callout>
+        Projects billed at least once since {since ? date(since) : 'four months ago'}, the five largest by billing in that
+        time. Billed and overdue cover all the project's invoices; drafts and void are left out, and bills not yet sent are
+        not overdue. Received is every payment from the client, advances included, when the client has only this project. "Done" is the
+        share of project value billed so far: site progress needs Powerplay, which is not connected yet. Click a project
+        for the client's invoices, payments and statement.
+      </Callout>
+      <Source d={d} />
+    </>
+  );
+}
+
 // Non-salary cash out by category, daily or weekly, with the payments behind a category (KAN-4 item 3).
 function SpendByCategory() {
   const [view, setView] = useState('daily');
@@ -153,7 +197,6 @@ function SpendByCategory() {
 
 export default function Overview() {
   const nav = useNavigate();
-  const projects = useData('project_summary');
   const topAr = useData('top_receivables');
   const topAp = useData('top_payables');
   const pl = useData('kpi_pl');
@@ -170,29 +213,9 @@ export default function Overview() {
     <>
       <CashInBank />
       <CashPaid />
+      <OngoingProjects />
 
       <SpendByCategory />
-
-      <h2>Projects</h2>
-      <Table
-        d={projects}
-        rowKey={(r) => r.project_id || 'untagged'}
-        onRow={(r) => r.customer_id && nav(`/clients/${r.customer_id}`)}
-        cols={[
-          { label: 'Project', v: (r) => r.project, cls: (r) => (r.tagged ? '' : 'muted') },
-          { label: 'Client', v: (r) => r.customer },
-          { label: 'Contract value', v: (r) => (r.tagged ? full(r.contract_value) : ''), n: 1 },
-          { label: 'Invoiced FY', v: (r) => full(r.invoiced), n: 1 },
-          { label: 'Client owes', v: (r) => full(r.receivable), n: 1 },
-          { label: 'Costs booked FY', v: (r) => full(r.costs), n: 1 },
-        ]}
-      />
-      <Callout>
-        Costs are vendor bills, expenses and journals tagged to the project in Zoho, as booked; vendor payments are not
-        tagged to projects, so cash paid per project is not available. Most entries are not tagged yet, so the last row
-        holds the rest and the columns add up to the company totals.
-      </Callout>
-      <Source d={projects} />
 
       <div className="grid2">
         <div>

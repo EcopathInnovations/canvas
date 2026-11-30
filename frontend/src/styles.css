@@ -21,6 +21,12 @@ a, button.link { color: var(--accent); background: none; border: 0; padding: 0; 
 .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 button.kpi { font: inherit; color: inherit; text-align: left; cursor: pointer; } button.kpi:hover:not(:disabled) { background: var(--sel); } button.kpi:disabled { cursor: default; }
+.projs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.proj { font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.proj:hover { background: var(--sel); } .proj-name { font-weight: 600; } .proj small { color: var(--muted); }
+.proj dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: 14px; }
+.proj dt { color: var(--muted); } .proj dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--accent); }
 .kpi.lead { border-color: var(--accent, var(--line)); border-width: 2px; } .kpi.lead b { font-size: 24px; }
 .kpi span { color: var(--muted); font-size: 12px; } .kpi b { font-size: 20px; font-variant-numeric: tabular-nums; } .kpi small { color: var(--muted); }
 .callout { background: var(--sel); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px; font-size: 14px; }

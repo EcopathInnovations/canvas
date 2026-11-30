@@ -3,6 +3,7 @@
 import { nameMatches } from './match.js';
 import { spendCalcs } from './spend.js';
 import { cashflowCalcs } from './cashflow.js';
+import { projectCalcs } from './projects.js';
 import { istToday, fyStart } from '../lib/dates.js';
 
 const lc = (s) => String(s || '').toLowerCase();
@@ -227,6 +228,7 @@ export const calcs = {
   },
   ...spendCalcs,
   ...cashflowCalcs,
+  ...projectCalcs,
   exp_by_cat: {
     title: 'Expenses by category',
     description: 'Total of all expenses per expense account.',
