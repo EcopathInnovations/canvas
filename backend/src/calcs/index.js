@@ -2,6 +2,7 @@
 // These were agreed with the founders: do not change what a number means without saying so.
 import { nameMatches } from './match.js';
 import { spendCalcs } from './spend.js';
+import { cashflowCalcs } from './cashflow.js';
 import { istToday, fyStart } from '../lib/dates.js';
 
 const lc = (s) => String(s || '').toLowerCase();
@@ -225,6 +226,7 @@ export const calcs = {
     },
   },
   ...spendCalcs,
+  ...cashflowCalcs,
   exp_by_cat: {
     title: 'Expenses by category',
     description: 'Total of all expenses per expense account.',

@@ -33,6 +33,8 @@ export const monthEnd = (s) => addDays(monthStart(s, 1), -1);
 // the 2 before it, whichever reaches further.
 export const WEEKS_BACK = 8;
 export const MONTHS_BACK = 3;
+// The Monthly Report covers this month and the 11 before it.
+export const REPORT_MONTHS = 12;
 export const cashWindowStart = (today) => {
   const w = addDays(mondayOf(today), -7 * (WEEKS_BACK - 1));
   const m = monthStart(today, -(MONTHS_BACK - 1));

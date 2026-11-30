@@ -3,7 +3,7 @@
 // Each fetch returns { rows, truncated }. Titles/descriptions are shown in the UI as the
 // source of every number.
 import { zohoGet, zohoList, zohoListUntil } from './client.js';
-import { istToday, cashWindowStart } from '../lib/dates.js';
+import { istToday, cashWindowStart, monthStart, REPORT_MONTHS } from '../lib/dates.js';
 import * as L from '../loaders/index.js';
 
 const PNL = { is_new_flow: 'true', is_response_new_flow: 'true', response_option: '1', show_rows: 'non_zero', usestate: 'false' };
@@ -11,6 +11,26 @@ const PNL = { is_new_flow: 'true', is_response_new_flow: 'true', response_option
 const list = (path, key, map, query) => async () => {
   const { items, truncated } = await zohoList(path, key, query);
   return { rows: items.map(map), truncated };
+};
+
+// Every transaction in each active bank, cash and card account dated from `from` on.
+// Zoho ignores date filters on this list, so read each account newest first and stop once a
+// page reaches back past `from`.
+const bankTxnsSince = async (from) => {
+  const { items: accounts } = await zohoList('/bankaccounts', 'bankaccounts', { filter_by: 'Status.Active' });
+  let rows = [];
+  let truncated = false;
+  for (const a of accounts) {
+    const r = await zohoListUntil(
+      '/banktransactions',
+      'banktransactions',
+      { account_id: String(a.account_id), filter_by: 'Status.All', sort_column: 'date' },
+      (page) => String(page[page.length - 1].date) < from,
+    );
+    truncated = truncated || r.truncated;
+    rows = rows.concat(r.items.map(L.bankTxn).filter((t) => String(t.date) >= from));
+  }
+  return { rows, truncated };
 };
 
 const one = (fn) => async (params) => ({ rows: await fn(params), truncated: false });
@@ -109,25 +129,12 @@ export const datasets = {
   cash_out: {
     title: 'Bank, cash and card transactions',
     description: 'Every transaction in each active bank, cash and card account from the Monday 7 weeks ago or the 1st of the month 2 months ago, whichever is earlier, to today (India time), as recorded in Zoho Books.',
-    fetch: async () => {
-      const from = cashWindowStart(istToday());
-      const { items: accounts } = await zohoList('/bankaccounts', 'bankaccounts', { filter_by: 'Status.Active' });
-      let rows = [];
-      let truncated = false;
-      // Zoho ignores date filters on this list, so read each account newest first and stop
-      // once a page reaches back past the window.
-      for (const a of accounts) {
-        const r = await zohoListUntil(
-          '/banktransactions',
-          'banktransactions',
-          { account_id: String(a.account_id), filter_by: 'Status.All', sort_column: 'date' },
-          (page) => String(page[page.length - 1].date) < from,
-        );
-        truncated = truncated || r.truncated;
-        rows = rows.concat(r.items.map(L.bankTxn).filter((t) => String(t.date) >= from));
-      }
-      return { rows, truncated };
-    },
+    fetch: () => bankTxnsSince(cashWindowStart(istToday())),
+  },
+  cash_12m: {
+    title: 'Bank, cash and card transactions, 12 months',
+    description: 'Every transaction in each active bank, cash and card account from the 1st of the month 11 months ago to today (India time), as recorded in Zoho Books.',
+    fetch: () => bankTxnsSince(monthStart(istToday(), -(REPORT_MONTHS - 1))),
   },
   projects: {
     title: 'Projects & project profitability',

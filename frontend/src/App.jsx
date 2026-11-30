@@ -6,6 +6,7 @@ import Orders from './pages/Orders.jsx';
 import Purchases from './pages/Purchases.jsx';
 import VendorDetail from './pages/VendorDetail.jsx';
 import Expenses from './pages/Expenses.jsx';
+import MonthlyReport from './pages/MonthlyReport.jsx';
 import SiteWork from './pages/SiteWork.jsx';
 import DocDetail from './pages/DocDetail.jsx';
 
@@ -15,6 +16,7 @@ const tabs = [
   ['/orders', 'Orders & invoices'],
   ['/purchases', 'Purchases & vendors'],
   ['/expenses', 'Expenses'],
+  ['/monthly', 'Monthly Report'],
   ['/site', 'Site work'],
 ];
 
@@ -38,6 +40,7 @@ export default function App() {
           <Route path="/purchases" element={<Purchases />} />
           <Route path="/vendors/:id" element={<VendorDetail />} />
           <Route path="/expenses" element={<Expenses />} />
+          <Route path="/monthly" element={<MonthlyReport />} />
           <Route path="/site" element={<SiteWork />} />
           <Route path="/docs/:type/:id" element={<DocDetail />} />
           <Route path="*" element={<p>Page not found.</p>} />
