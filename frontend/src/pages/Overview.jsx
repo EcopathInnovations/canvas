@@ -7,7 +7,6 @@ import MonthlyChart from '../components/MonthlyChart.jsx';
 import { short, periodOption } from '../lib/periods.js';
 
 const neg = (v) => (v < 0 ? 'bad' : 'ok');
-const weekday = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 
 // Cash in the bank: the three accounts the founders watch (cash_in_bank calc).
 function CashInBank() {
@@ -150,51 +149,6 @@ function OngoingProjects() {
   );
 }
 
-// Non-salary cash out by category, daily or weekly, with the payments behind a category (KAN-4 item 3).
-function SpendByCategory() {
-  const [view, setView] = useState('daily');
-  const [cat, setCat] = useState('');
-  const d = useData('spend_by_cat', { view });
-  const detail = useData('spend_detail');
-  const rows = rowsOf(d);
-  const periods = rows[0]?.periods || [];
-  const label = (p) => (view === 'weekly' ? `w/c ${short(p.from)}` : weekday(p.from));
-  const cols = [{ label: 'Category', v: (r) => r.category }]
-    .concat(periods.map((p, i) => ({ label: label(p), v: (r) => (r.periods[i].amount ? full(r.periods[i].amount) : '·'), n: 1 })))
-    .concat([{ label: 'Total', v: (r) => full(r.total), n: 1 }]);
-  const from = periods[0]?.from || '';
-  const to = periods[periods.length - 1]?.to || '';
-  return (
-    <>
-      <h2>Non-salary spending by category</h2>
-      <div className="filters">
-        <select value={view} onChange={(e) => { setView(e.target.value); setCat(''); }}>
-          <option value="daily">Daily, last 7 days</option>
-          <option value="weekly">Weekly, last 8 weeks</option>
-        </select>
-      </div>
-      <Table d={d} rowKey={(r) => r.category} onRow={(r) => setCat(r.category === cat ? '' : r.category)} selected={(r) => r.category === cat} cols={cols} empty="No payments recorded in this period." />
-      <Source d={d} />
-      {cat && (
-        <>
-          <h3>{cat}: payments</h3>
-          <Table
-            d={detail}
-            prep={(rs) => rs.filter((r) => r.counted && !r.salary && r.category === cat && r.date >= from && r.date <= to)}
-            rowKey={(r) => r.txn_id + r.account_id}
-            cols={[
-              { label: 'Date', v: (r) => date(r.date) },
-              { label: 'Paid from', v: (r) => r.account },
-              { label: 'Detail', v: (r) => r.detail },
-              { label: 'Amount', v: (r) => full(r.amount), n: 1 },
-            ]}
-          />
-        </>
-      )}
-    </>
-  );
-}
-
 export default function Overview() {
   const nav = useNavigate();
   const topAr = useData('top_receivables');
@@ -215,7 +169,6 @@ export default function Overview() {
       <CashPaid />
       <OngoingProjects />
 
-      <SpendByCategory />
 
       <div className="grid2">
         <div>
