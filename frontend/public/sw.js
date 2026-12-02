@@ -1,6 +1,6 @@
 // Minimal service worker so the app can be installed. App shell is network-first with a
 // cached fallback; /api is never cached (figures must always be live).
-const CACHE = 'ecopath-shell-v1';
+const CACHE = 'ecopath-shell-v2';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.add('/'))); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

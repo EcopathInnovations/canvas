@@ -1,7 +1,9 @@
 // Business definitions, ported unchanged from reference/v1/files/calcs.js.
 // These were agreed with the founders: do not change what a number means without saying so.
 import { nameMatches } from './match.js';
-import { spendCalcs } from './spend.js';
+import { spendCalcs, isCashInHand } from './spend.js';
+import { cashflowCalcs } from './cashflow.js';
+import { projectCalcs } from './projects.js';
 import { istToday, fyStart } from '../lib/dates.js';
 
 const lc = (s) => String(s || '').toLowerCase();
@@ -29,7 +31,33 @@ export const calcs = {
     fn: (bank) => {
       const cash = bank.reduce((s, r) => s + (Number(r.balance) || 0), 0);
       const od = bank.filter((r) => Number(r.balance) < 0 && r.type === 'bank').reduce((s, r) => s + Number(r.balance), 0);
-      return [{ cash, od }];
+      const in_hand = bank.filter((r) => isCashInHand(r.type, r.account)).reduce((s, r) => s + (Number(r.balance) || 0), 0);
+      return [{ cash, od, in_hand }];
+    },
+  },
+  // Overview headline, asked for by the founders on 2026-11-30: the three accounts the company
+  // runs on, matched by name. A missing account is still listed so it can't silently drop out.
+  cash_in_bank: {
+    title: 'Cash in the bank and in hand',
+    description: 'Balances of the HDFC overdraft account, the Yes Bank current account, the share capital account and cash in hand (Petty Cash and any other cash account, not Undeposited Funds), as booked in Zoho Books. The overdraft shows as a negative balance when drawn; the total is net of it.',
+    inputs: ['bank'],
+    fn: (bank) => {
+      const wanted = [
+        { key: 'hdfc_od', label: 'HDFC overdraft', re: /hdfc.*\bod\b|hdfc_od/i },
+        { key: 'yes_current', label: 'Yes Bank current account', re: /yes\s*bank.*curr/i },
+        { key: 'share_capital', label: 'Share capital account', re: /share\s*capital/i },
+      ];
+      const rows = wanted.map((w) => {
+        const a = bank.find((r) => w.re.test(r.account || ''));
+        return a
+          ? { key: w.key, label: w.label, account: a.account, account_id: a.account_id, balance: Number(a.balance) || 0, found: true }
+          : { key: w.key, label: w.label, account: '', account_id: '', balance: 0, found: false };
+      });
+      // Cash in hand (added 2026-12-01): every cash-type account except Undeposited Funds.
+      const cashBoxes = bank.filter((r) => isCashInHand(r.type, r.account));
+      rows.push({ key: 'cash_in_hand', label: 'Cash in hand', account: cashBoxes.map((r) => r.account).join(', '), account_id: '', balance: cashBoxes.reduce((s, r) => s + (Number(r.balance) || 0), 0), found: cashBoxes.length > 0 });
+      const total = rows.reduce((s, r) => s + r.balance, 0);
+      return rows.concat([{ key: 'total', label: 'Total', account: '', account_id: '', balance: total, found: rows.every((r) => r.found) }]);
     },
   },
   kpi_burn: {
@@ -203,6 +231,8 @@ export const calcs = {
     },
   },
   ...spendCalcs,
+  ...cashflowCalcs,
+  ...projectCalcs,
   exp_by_cat: {
     title: 'Expenses by category',
     description: 'Total of all expenses per expense account.',

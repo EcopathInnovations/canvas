@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import { useData } from '../lib/api.js';
 import { full, pct } from '../lib/format.js';
-import { Table, Source, Kpi } from '../components/ui.jsx';
+import { Table, Source, Kpi, Callout } from '../components/ui.jsx';
 
 export default function Clients() {
   const nav = useNavigate();
   const clients = useData('client_summary');
   const projects = useData('projects');
   const proj = useData('kpi_proj');
+  const summary = useData('project_summary');
   return (
     <>
       <h2>Clients</h2>
@@ -47,6 +48,27 @@ export default function Clients() {
         ]}
       />
       <Source d={projects} />
+
+      <h3>Billing and costs by project, FY to date</h3>
+      <Table
+        d={summary}
+        rowKey={(r) => r.project_id || 'untagged'}
+        onRow={(r) => r.customer_id && nav(`/clients/${r.customer_id}`)}
+        cols={[
+          { label: 'Project', v: (r) => r.project, cls: (r) => (r.tagged ? '' : 'muted') },
+          { label: 'Client', v: (r) => r.customer },
+          { label: 'Contract value', v: (r) => (r.tagged ? full(r.contract_value) : ''), n: 1 },
+          { label: 'Invoiced FY', v: (r) => full(r.invoiced), n: 1 },
+          { label: 'Client owes', v: (r) => full(r.receivable), n: 1 },
+          { label: 'Costs booked FY', v: (r) => full(r.costs), n: 1 },
+        ]}
+      />
+      <Callout>
+        Costs are vendor bills, expenses and journals tagged to the project in Zoho, as booked; vendor payments are not
+        tagged to projects, so cash paid per project is not available. Most entries are not tagged yet, so the last row
+        holds the rest and the columns add up to the company totals.
+      </Callout>
+      <Source d={summary} />
     </>
   );
 }
